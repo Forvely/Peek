@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { access, readFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+
+const root = resolve('dist');
+const manifest = JSON.parse(
+  await readFile(resolve(root, 'manifest.json'), 'utf8'),
+);
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+assert.equal(manifest.manifest_version, 3);
+assert.equal(
+  manifest.version,
+  pkg.version,
+  'Package and manifest versions must match',
+);
+assert.equal(manifest.background.type, 'module');
+assert.deepEqual(manifest.permissions, ['storage']);
+
+async function verifyAsset(path) {
+  const absolute = resolve(root, path.replace(/^\//, ''));
+  assert.ok(absolute.startsWith(root + sep), `Asset outside dist: ${path}`);
+  await access(absolute);
+}
+
+await verifyAsset(manifest.background.service_worker);
+for (const page of [manifest.action.default_popup, manifest.options_ui.page]) {
+  await verifyAsset(page);
+  const html = await readFile(resolve(root, page), 'utf8');
+  assert.ok(
+    !/<script(?![^>]*\bsrc=)[^>]*>/i.test(html),
+    'Inline scripts violate extension CSP',
+  );
+  const assets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)];
+  assert.ok(assets.length > 0, `No bundled assets in ${page}`);
+  for (const [, asset] of assets) await verifyAsset(asset);
+}
+console.log(
+  'Verified Manifest V3, versions, permissions, pages, and bundled assets.',
+);

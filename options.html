@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extension Settings</title>
+  </head>
+  <body>
+    <main class="options">
+      <p class="eyebrow">EXTENSION SETTINGS</p>
+      <h1>Make it yours.</h1>
+      <p>This preference is saved locally and shared with the popup.</p>
+      <label class="toggle"
+        ><input id="enabled" type="checkbox" disabled /> Enable extension</label
+      >
+      <p id="status" role="status" aria-live="polite">Loading settings…</p>
+    </main>
+    <script type="module" src="/src/options.ts"></script>
+  </body>
+</html>
