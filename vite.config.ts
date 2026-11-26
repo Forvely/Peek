@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         popup: entry('./popup.html'),
         options: entry('./options.html'),
+        blocked: entry('./blocked.html'),
         background: entry('./src/background.ts'),
       },
       output: {

@@ -14,7 +14,10 @@ assert.equal(
   'Package and manifest versions must match',
 );
 assert.equal(manifest.background.type, 'module');
-assert.deepEqual(manifest.permissions, ['storage']);
+const sourceManifest = JSON.parse(
+  await readFile('public/manifest.json', 'utf8'),
+);
+assert.deepEqual(manifest.permissions, sourceManifest.permissions);
 
 async function verifyAsset(path) {
   const absolute = resolve(root, path.replace(/^\//, ''));
@@ -23,7 +26,11 @@ async function verifyAsset(path) {
 }
 
 await verifyAsset(manifest.background.service_worker);
-for (const page of [manifest.action.default_popup, manifest.options_ui.page]) {
+for (const page of [
+  manifest.action.default_popup,
+  manifest.options_ui.page,
+  'blocked.html',
+]) {
   await verifyAsset(page);
   const html = await readFile(resolve(root, page), 'utf8');
   assert.ok(

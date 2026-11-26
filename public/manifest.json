@@ -3,7 +3,7 @@
   "name": "Chrome Extension Starter",
   "description": "A TypeScript extension starter with a popup, options, and background service worker.",
   "version": "0.1.0",
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs"],
   "action": {
     "default_title": "Chrome Extension Starter",
     "default_popup": "popup.html"
