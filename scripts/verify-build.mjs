@@ -26,6 +26,13 @@ async function verifyAsset(path) {
 }
 
 await verifyAsset(manifest.background.service_worker);
+for (const contentScript of manifest.content_scripts) {
+  for (const script of contentScript.js) {
+    await verifyAsset(script);
+    const code = await readFile(resolve(root, script), 'utf8');
+    new (await import('node:vm')).Script(code);
+  }
+}
 for (const page of [
   manifest.action.default_popup,
   manifest.options_ui.page,

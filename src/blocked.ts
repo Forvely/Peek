@@ -1,14 +1,27 @@
 const params = new URLSearchParams(window.location.search);
 const destination = params.get('destination');
+const continueButton =
+  document.querySelector<HTMLButtonElement>('#continue-site');
+const blockedStatus = document.createElement('p');
+blockedStatus.setAttribute('role', 'status');
+continueButton?.after(blockedStatus);
 
-const continueButton = document.getElementById("continue-site");
-continueButton?.addEventListener("click",async function () {
-  if (destination) {
-    const endsAt = Date.now() + 5 * 60 * 1000;
-    await chrome.storage.local.set({ endsAt });
-    console.log("endtime: ", endsAt)
-    window.location.href = destination
+continueButton?.addEventListener('click', async () => {
+  if (!destination || continueButton.disabled) return;
+  continueButton.disabled = true;
+  try {
+    const durationMs = 5 * 60 * 1000;
+    const response = await chrome.runtime.sendMessage({
+      type: 'start-site-timer',
+      durationMs,
+      destination,
+    });
+    if (!response?.ok)
+      throw new Error('Could not start the timer. Please try again.');
+    window.location.href = destination;
+  } catch (error) {
+    blockedStatus.textContent =
+      error instanceof Error ? error.message : 'Could not start the timer.';
+    continueButton.disabled = false;
   }
 });
-
-

@@ -10,3 +10,7 @@ document.querySelector('#open-options')?.addEventListener('click', () => {
     console.error(error);
   });
 });
+
+document.querySelector('#clear-timer')?.addEventListener('click', async () => {
+  await chrome.runtime.sendMessage({ type: 'reset-site-timer' });
+});
