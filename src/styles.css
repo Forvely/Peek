@@ -1,9 +1,20 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1d2939;
-  background: #f5f7fb;
+  font-family: Archivo, system-ui, sans-serif;
+  color: light-dark(#0e1210, #eef3e2);
+  background: light-dark(#f8faef, #10140c);
   color-scheme: light;
   font-synthesis: none;
+}
+
+/* The options page follows the device theme; the toggle can override it. */
+.options-page {
+  color-scheme: light dark;
+}
+.options-page[data-theme='light'] {
+  color-scheme: light;
+}
+.options-page[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -27,7 +38,7 @@ main {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #4359bc;
+  color: light-dark(#4d6300, #c8f031);
 }
 h1 {
   font-size: 26px;
@@ -36,7 +47,7 @@ h1 {
 }
 p {
   line-height: 1.6;
-  color: #526071;
+  color: light-dark(#5a6150, #a6ae96);
 }
 .toggle {
   display: flex;
@@ -48,11 +59,12 @@ p {
 input {
   width: 18px;
   height: 18px;
-  accent-color: #4359bc;
+  accent-color: #4d6300;
 }
 button {
-  background: #4359bc;
-  color: white;
+  background: #c8f031;
+  color: #0e1210;
+  font-weight: 600;
   border: 0;
   border-radius: 9px;
   padding: 12px 16px;
@@ -60,13 +72,376 @@ button {
   cursor: pointer;
 }
 button:hover {
-  background: #33469a;
+  background: #b5de1e;
 }
 :focus-visible {
-  outline: 3px solid #8799ed;
+  outline: 3px solid light-dark(#4d6300, #c8f031);
   outline-offset: 3px;
+}
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 64px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: light-dark(#e6ecd2, #232a17);
+  color: light-dark(#4d6300, #c8f031);
+}
+.theme-toggle:hover {
+  background: light-dark(#dbe3c2, #2d3520);
+}
+.theme-toggle svg {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+}
+.theme-toggle .thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: light-dark(#ffffff, #4d6300);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+/* Only slide after the saved theme is applied, so the knob doesn't move on load. */
+.theme-toggle.ready .thumb {
+  transition: transform 0.2s ease;
+}
+.theme-toggle[aria-checked='true'] .thumb {
+  transform: translateX(32px);
+}
+.theme-toggle.sliding {
+  animation: theme-toggle-blur 0.2s ease;
+}
+@keyframes theme-toggle-blur {
+  50% {
+    filter: blur(1.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle.ready .thumb {
+    transition: none;
+  }
+  .theme-toggle.sliding {
+    animation: none;
+  }
+}
+.domains label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.domain-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid light-dark(#d6dec0, #333c22);
+  border-radius: 10px;
+  background: light-dark(#fdfef8, #171d10);
+  cursor: text;
+}
+.domain-field:focus-within {
+  border-color: light-dark(#4d6300, #c8f031);
+}
+.domain-tags {
+  display: contents;
+  list-style: none;
+}
+.domain-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  background: light-dark(#eef5d0, #283218);
+  color: light-dark(#3b4a00, #ddf58a);
+  font-size: 14px;
+}
+/* Trim the text box to the lowercase letters, so centring lines them up with the icons. */
+.domain-tags li span,
+.domain-suggestions button span {
+  text-box: trim-both ex alphabetic;
+}
+.domain-tags button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 0;
+}
+/* The × and + are drawn as two bars, so they sit in the exact centre whatever the font. */
+.domain-tags button::before,
+.domain-suggestions button::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size:
+    10px 2px,
+    2px 10px;
+}
+.domain-tags button::before {
+  transform: rotate(45deg);
+}
+.domain-tags button:hover {
+  background: light-dark(#dde9b0, #333c22);
+}
+
+/* Suggested sites: the same tag look, with a plus on the left; the whole tag is the button. */
+.domain-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.domain-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: light-dark(#eef5d0, #283218);
+  color: light-dark(#3b4a00, #ddf58a);
+  font-size: 14px;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+.domain-suggestions button::before {
+  flex: none;
+  transition: background-color 0.15s ease;
+}
+.domain-suggestions button:hover {
+  background: light-dark(#e2edb8, #313d1d);
+  transform: translateY(-1px);
+}
+.domain-suggestions button:hover::before {
+  background-color: light-dark(#d2e296, #3d4b23);
+}
+.domain-suggestions button:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain-suggestions button {
+    transition: none;
+  }
+  .domain-suggestions button:hover {
+    transform: none;
+  }
+}
+
+.domain-field input {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.domain-field input:focus-visible {
+  outline: none;
+}
+.domain-message {
+  min-height: 1.6em;
+  margin: 6px 0 0;
+  font-size: 13px;
 }
 #status {
   font-size: 13px;
   min-height: 42px;
+}
+
+/* Brand surfaces: the popup and block page are always ink. */
+.popup,
+.blocked {
+  color-scheme: dark;
+  background: #0e1210;
+  color: #eef2ec;
+}
+.popup p,
+.blocked p {
+  color: #a2aba5;
+}
+.mark {
+  display: block;
+  flex: none;
+}
+.popup main {
+  padding: 22px;
+}
+.popup .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 800;
+}
+.popup .brand .mark {
+  width: 22px;
+  height: 22px;
+}
+.popup .popup-time {
+  color: #eef2ec;
+  margin: 14px 0 2px;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.popup-note {
+  margin: 0;
+}
+.popup .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.quiet {
+  background: #1e2420;
+  color: #eef2ec;
+}
+.quiet:hover {
+  background: #2a322d;
+}
+.blocked {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.blocked main {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 560px;
+  padding: 32px 24px;
+}
+.blocked .mark {
+  width: 64px;
+  height: 64px;
+}
+.blocked h1 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.blocked p {
+  margin: 0;
+  max-width: 46ch;
+}
+
+/* Allow lists (YouTube channels, subreddits) in Advanced settings. */
+.advanced section:not([hidden]) ~ section:not([hidden]) {
+  margin-top: 28px;
+}
+.channels h2,
+.subreddits h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.channels label,
+.subreddits label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.hint {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.hint code {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: light-dark(#3b4a00, #ddf58a);
+}
+.hint:empty {
+  display: none;
+}
+/* Advanced settings: a quiet button under the Domains field. */
+.advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: -10px;
+  padding: 8px 12px 8px 10px;
+  background: transparent;
+  color: light-dark(#4d6300, #c8f031);
+  font-weight: 600;
+}
+.advanced-toggle:hover {
+  background: light-dark(#e6ecd2, #232a17);
+}
+.advanced-toggle[hidden] {
+  display: none;
+}
+.advanced-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.25s ease;
+}
+.advanced-toggle[aria-expanded='true'] svg {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .advanced-toggle svg {
+    transition: none;
+  }
+}
+.advanced {
+  margin-top: 8px;
+  padding: 20px;
+  border: 1px solid light-dark(#d6dec0, #333c22);
+  border-radius: 14px;
+}
+
+/* Popup: allow the channel of the video in the current tab. */
+.channel-card {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #262c28;
+}
+.channel-card p {
+  margin: 0;
+}
+.popup .channel-name {
+  color: #eef2ec;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.channel-state {
+  margin: 2px 0 12px !important;
+  font-size: 14px;
+}
+.channel-card button {
+  width: 100%;
 }

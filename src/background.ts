@@ -1,10 +1,92 @@
-import { DEFAULT_SETTINGS } from './shared/settings';
-import { isBlacklisted } from './shared/blacklist';
+import {
+  BLACKLIST_KEY,
+  getBlacklist,
+  getChannel,
+  isBlacklisted,
+  isWhitelisted,
+  readBlacklist,
+  setAllowedSubreddits,
+  setBlacklist,
+  setWhitelist,
+  sitePatterns,
+} from './shared/blacklist';
+import { CHANNELS_KEY, isVideoUrl, readChannels } from './shared/channels';
+import { SUBREDDITS_KEY, readSubreddits } from './shared/subreddits';
 import { readTimer, settleTimer } from './shared/site-timer';
 import type { SiteTimer } from './shared/site-timer';
 
 let timer: SiteTimer | null = null;
+let shownIcon = '';
+
+// The toolbar icon is the logo in the timer's current state.
+function showIconState(state: SiteTimer) {
+  const name =
+    state.remainingMs === 0
+      ? 'empty'
+      : state.activeTabId === null
+        ? 'paused'
+        : state.remainingMs <= 10000
+          ? 'low'
+          : 'running';
+  if (name === shownIcon || !chrome.action?.setIcon) return;
+  shownIcon = name;
+  chrome.action
+    .setIcon({
+      path: {
+        16: `icons/toolbar-${name}-16.png`,
+        32: `icons/toolbar-${name}-32.png`,
+      },
+    })
+    .catch(() => {
+      shownIcon = '';
+    });
+}
 let work: Promise<unknown> = Promise.resolve();
+
+// Cached copy of the stored blacklist; cleared whenever the options page saves a new one.
+let blacklistLoad: Promise<void> | null = null;
+function loadBlacklist(): Promise<void> {
+  blacklistLoad ??= chrome.storage.local
+    .get([BLACKLIST_KEY, CHANNELS_KEY, SUBREDDITS_KEY])
+    .then((values) => {
+      setBlacklist(readBlacklist(values[BLACKLIST_KEY]));
+      setWhitelist(readChannels(values[CHANNELS_KEY]).map((c) => c.handle));
+      setAllowedSubreddits(
+        readSubreddits(values[SUBREDDITS_KEY]).map((sub) => sub.name),
+      );
+    })
+    .catch((error: unknown) => {
+      blacklistLoad = null;
+      throw error;
+    });
+  return blacklistLoad;
+}
+
+// The countdown overlay runs on blacklisted sites the user has granted access to.
+const OVERLAY_ID = 'site-timer-overlay';
+let overlaySync: Promise<unknown> = Promise.resolve();
+function syncOverlayScript() {
+  overlaySync = overlaySync
+    .then(async () => {
+      await loadBlacklist();
+      const matches = getBlacklist().flatMap(sitePatterns);
+      const registered = await chrome.scripting.getRegisteredContentScripts({
+        ids: [OVERLAY_ID],
+      });
+      if (registered.length)
+        await chrome.scripting.unregisterContentScripts({ ids: [OVERLAY_ID] });
+      if (matches.length)
+        await chrome.scripting.registerContentScripts([
+          {
+            id: OVERLAY_ID,
+            matches,
+            js: ['assets/siteTimerOverlay.js'],
+            runAt: 'document_idle',
+          },
+        ]);
+    })
+    .catch(console.error);
+}
 
 // Serialize tab events and messages so simultaneous tabs cannot spend time twice.
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -36,8 +118,18 @@ async function persistTimer() {
   });
 }
 
+async function needsTimer(url: string | undefined): Promise<boolean> {
+  return isBlacklisted(url) && !(await isWhitelisted(url));
+}
+
 async function redirect(tab: chrome.tabs.Tab) {
-  if (tab.id === undefined || !isBlacklisted(tab.url)) return;
+  if (tab.id === undefined || !(await needsTimer(tab.url))) return;
+  try {
+    const currentTab = await chrome.tabs.get(tab.id);
+    if (currentTab.url !== tab.url) return;
+  } catch {
+    return;
+  }
   const url = new URL(chrome.runtime.getURL('blocked.html'));
   url.searchParams.set('destination', tab.url!);
   try {
@@ -48,6 +140,7 @@ async function redirect(tab: chrome.tabs.Tab) {
 }
 
 async function reconcile() {
+  await loadBlacklist();
   await loadTimer();
   const now = Date.now();
   timer = settleTimer(timer!, now);
@@ -55,7 +148,7 @@ async function reconcile() {
     chrome.tabs.query({}),
     chrome.windows.getLastFocused().catch(() => null),
   ]);
-  const active = focusedWindow?.focused
+  const candidate = focusedWindow?.focused
     ? tabs.find(
         (tab) =>
           tab.windowId === focusedWindow.id &&
@@ -63,9 +156,12 @@ async function reconcile() {
           isBlacklisted(tab.url),
       )
     : undefined;
+  const active =
+    candidate && (await needsTimer(candidate.url)) ? candidate : undefined;
   timer.activeTabId = timer.remainingMs > 0 ? (active?.id ?? null) : null;
   timer.activeSince = timer.activeTabId === null ? null : now;
   await persistTimer();
+  showIconState(timer);
   if (timer.remainingMs === 0) {
     await Promise.all(
       tabs.filter((tab) => isBlacklisted(tab.url)).map(redirect),
@@ -78,11 +174,7 @@ function updateTimer() {
   void enqueue(reconcile).catch(console.error);
 }
 
-chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install')
-    void chrome.storage.local.set(DEFAULT_SETTINGS).catch(console.error);
-  updateTimer();
-});
+chrome.runtime.onInstalled.addListener(updateTimer);
 chrome.runtime.onStartup.addListener(updateTimer);
 chrome.tabs.onActivated.addListener(updateTimer);
 chrome.tabs.onUpdated.addListener((_id, changes) => {
@@ -90,6 +182,49 @@ chrome.tabs.onUpdated.addListener((_id, changes) => {
 });
 chrome.tabs.onRemoved.addListener(updateTimer);
 chrome.windows.onFocusChanged.addListener(updateTimer);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (
+    area !== 'local' ||
+    (!changes[BLACKLIST_KEY] &&
+      !changes[CHANNELS_KEY] &&
+      !changes[SUBREDDITS_KEY])
+  )
+    return;
+  blacklistLoad = null;
+  if (changes[BLACKLIST_KEY]) syncOverlayScript();
+  // Newly listed sites that are already open get blocked right away.
+  updateTimer();
+});
+
+// The popup and options page resolve a video link to its channel through the worker,
+// which already has access to YouTube's oEmbed lookup.
+chrome.runtime.onMessage.addListener(
+  (message: unknown, sender, sendResponse) => {
+    if (
+      !message ||
+      typeof message !== 'object' ||
+      !('type' in message) ||
+      message.type !== 'lookup-channel'
+    )
+      return;
+    const extensionPage = sender.url?.startsWith(chrome.runtime.getURL(''));
+    const url = (message as { url?: unknown }).url;
+    if (
+      sender.id !== chrome.runtime.id ||
+      !extensionPage ||
+      typeof url !== 'string' ||
+      !isVideoUrl(url)
+    ) {
+      sendResponse({ ok: false });
+      return;
+    }
+    getChannel(url).then(
+      (channel) => sendResponse({ ok: true, ...channel }),
+      () => sendResponse({ ok: false }),
+    );
+    return true;
+  },
+);
 
 chrome.runtime.onMessage.addListener(
   (message: unknown, sender, sendResponse) => {
@@ -111,6 +246,7 @@ chrome.runtime.onMessage.addListener(
       destination?: unknown;
     };
     void enqueue(async () => {
+      await loadBlacklist();
       if (request.type === 'start-site-timer') {
         const blockedPage = new URL(chrome.runtime.getURL('blocked.html'));
         const senderPage = sender.url ? new URL(sender.url) : null;
@@ -149,7 +285,7 @@ chrome.runtime.onMessage.addListener(
         remainingMs: state.remainingMs,
         running:
           state.activeTabId !== null && sender.tab?.id === state.activeTabId,
-        blocked: isBlacklisted(sender.tab?.url),
+        blocked: await needsTimer(sender.tab?.url),
       };
     }).then(sendResponse, () =>
       sendResponse({ ok: false, error: 'Could not update the site timer.' }),
@@ -158,4 +294,5 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
+syncOverlayScript();
 updateTimer();

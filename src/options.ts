@@ -1,4 +1,60 @@
 import './styles.css';
-import { mountSettings } from './shared/settings-view';
+import { mountDomainTags } from './domain-tags';
+import { mountAdvancedSettings } from './advanced-settings';
 
-void mountSettings();
+type Theme = 'light' | 'dark';
+const THEME_KEY = 'theme';
+
+// Follow the device theme until the user picks one; the pick is saved.
+const root = document.documentElement;
+const themeToggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+const isTheme = (value: unknown): value is Theme =>
+  value === 'light' || value === 'dark';
+
+const syncThemeToggle = () => {
+  const dark = root.dataset.theme
+    ? root.dataset.theme === 'dark'
+    : systemDark.matches;
+  themeToggle?.setAttribute('aria-checked', String(dark));
+};
+
+async function initTheme(): Promise<void> {
+  try {
+    const saved: unknown = (await chrome.storage.local.get(THEME_KEY))[
+      THEME_KEY
+    ];
+    if (isTheme(saved)) root.dataset.theme = saved;
+  } catch (error) {
+    console.error(error);
+  }
+  syncThemeToggle();
+  // Flush the initial knob position before enabling its slide transition.
+  void themeToggle?.offsetWidth;
+  themeToggle?.classList.add('ready');
+}
+
+themeToggle?.addEventListener('click', () => {
+  const theme: Theme =
+    themeToggle.getAttribute('aria-checked') === 'true' ? 'light' : 'dark';
+  root.dataset.theme = theme;
+  syncThemeToggle();
+
+  // Restart the blur animation on every click.
+  themeToggle.classList.remove('sliding');
+  void themeToggle.offsetWidth;
+  themeToggle.classList.add('sliding');
+
+  chrome.storage.local.set({ [THEME_KEY]: theme }).catch(console.error);
+});
+themeToggle?.addEventListener('animationend', () =>
+  themeToggle.classList.remove('sliding'),
+);
+systemDark.addEventListener('change', () => {
+  if (!root.dataset.theme) syncThemeToggle();
+});
+
+void initTheme();
+void mountDomainTags();
+void mountAdvancedSettings();

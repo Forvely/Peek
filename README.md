@@ -1,6 +1,6 @@
-# Chrome Extension Starter
+# Peek
 
-A minimal Chrome extension using Manifest V3, TypeScript, Vite, and plain HTML/CSS. Includes a popup, options page, background service worker, and typed local settings shared between views. Prettier handles formatting; strict TypeScript and a build verification script check the output.
+Peek blocks distracting sites and gives you a short allowance that only counts down while you are looking. It is a Manifest V3 Chrome extension built with TypeScript, Vite, and plain HTML/CSS. Prettier handles formatting; strict TypeScript, automated tests, and a build verification script check the output.
 
 ## Blocking and active-site timer
 
@@ -10,9 +10,27 @@ The overlay fits its visible text, shows `mm:ss` or `hh:mm:ss` as needed, displa
 
 The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page preserves the allowance, and time with the browser closed is not charged. The Continue button sends the duration to the worker, which handles timer storage; no absolute deadline is stored.
 
-Edit `src/shared/blacklist.ts` to change the blacklist. The background worker imports this list, and Vite generates matching content-script entries in `dist/manifest.json` from it. Rebuild and reload the extension after changing the list. `src/site-timer-overlay.ts` implements the overlay with styles isolated from the page using shadow DOM.
+## Blocked sites and site access
 
-After rebuilding, reload the extension at `chrome://extensions` and refresh existing blacklisted tabs to load the new overlay script. For a manual check, press Continue, spend a few seconds on YouTube or Reddit, switch away for a while, and return: the timer should resume from the saved remaining time. Run `npm run check` for formatting, type, build, and automated timer checks.
+The blocked domains are edited on the options page and saved in `chrome.storage.local`; no rebuild is needed. A domain also blocks its subdomains. `DEFAULT_BLACKLIST` in `src/shared/blacklist.ts` (youtube.com and reddit.com) is used until the list is first saved.
+
+`sitePatterns()` in the same file turns a domain into the match patterns used everywhere a site needs access:
+
+- At build time, `vite.config.ts` writes the default sites into the manifest's `host_permissions`, so they work on install.
+- When you add a domain on the options page, Chrome asks for access to that site. If you decline, the site is still blocked, but the countdown can't show there.
+- While running, the background worker registers the countdown overlay with `chrome.scripting` for every blocked domain, and re-registers it whenever the list changes.
+
+`isBlacklisted()` checks URLs against the same rule (the site and its subdomains, over http and https). Keep the two in step if you change either. `src/site-timer-overlay.ts` implements the overlay with styles isolated from the page using shadow DOM.
+
+## Allowed channels and subreddits
+
+Under **Advanced settings** on the options page you can allow single YouTube channels and subreddits while their site stays blocked. Each list appears only while youtube.com or reddit.com is blocked. Paste a channel link, a video link, or an `@handle`; paste a subreddit link or `r/name`. The popup also offers **Always allow this channel** or **Always allow this subreddit** on a matching page.
+
+Subreddits are matched from the URL alone. Channels are matched by looking up a video's channel through YouTube's public oEmbed endpoint, which needs no API key. The lists are stored under the `channels` and `subreddits` keys.
+
+## Checking it by hand
+
+After rebuilding, reload the extension at `chrome://extensions`. For a manual check, press Continue, spend a few seconds on YouTube or Reddit, switch away for a while, and return: the timer should resume from the saved remaining time. Run `npm run check` for formatting, type, build, and automated timer checks.
 
 ## Prerequisites
 
@@ -29,7 +47,7 @@ npm run build
 1. Open `chrome://extensions` in Chrome.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked** and select this project's `dist` directory.
-4. Pin the extension, open its popup, and try the saved setting or **Open settings** button.
+4. Pin the extension, open a blocked site, press **Continue to site**, and open the popup to see the time left.
 
 ## Development
 
@@ -45,33 +63,39 @@ npm run format
 npm run check
 ```
 
-`check` verifies formatting, TypeScript, production bundling, manifest/package version alignment, and referenced output assets. Browser behavior should also be checked manually: toggle the setting, reopen the popup, verify persistence, and confirm changes propagate between open views. Inspect the background worker via the extension card's service worker link.
+`check` verifies formatting, TypeScript, the automated tests, production bundling, manifest/package version alignment, and referenced output assets including the toolbar icons. Browser behavior should also be checked manually: add and remove a domain, allow a channel from the popup, and confirm the options page and popup stay in step. Inspect the background worker via the extension card's service worker link.
 
 ## Project layout
 
 ```text
-public/manifest.json           Base manifest; Vite adds blacklist content scripts
-src/background.ts             Blocking and active-tab timer service worker
+public/manifest.json           Base manifest; Vite adds host access for the default sites
+public/icons/                 Toolbar and store icons
+src/background.ts             Blocking, timer, overlay registration, toolbar icon state
 src/blocked.ts                Continue button and starting allowance
-src/site-timer-overlay.ts     Countdown content script
-src/shared/blacklist.ts       Shared blacklist for blocking and the build
+src/site-timer-overlay.ts     Countdown overlay content script
+src/shared/blacklist.ts       Blocked domains, site patterns, channel and subreddit matching
+src/shared/channels.ts        YouTube channel list and input parsing
+src/shared/subreddits.ts      Subreddit list and input parsing
 src/shared/site-timer.ts      Timer state and elapsed-time calculation
-src/popup.ts                  Popup entry
-src/options.ts                Options page entry
-src/shared/settings.ts        Typed chrome.storage.local helpers
-src/shared/settings-view.ts   Shared settings controls
+src/popup.ts                  Time left and the allow-this-page card
+src/options.ts                Options page entry and theme toggle
+src/domain-tags.ts            Blocked domains field and site access requests
+src/advanced-settings.ts      Advanced settings panel
+src/allow-list.ts             Shared tag field for the allow lists
 src/styles.css                Shared styles
-popup.html / options.html     Extension pages
+popup.html / options.html / blocked.html   Extension pages
+identity/                     Logo, icon sources, palette, and identity guide
+scripts/site-timer.test.mjs   Automated tests
 scripts/verify-build.mjs      Built extension checks
-vite.config.ts                Multiple entries and stable worker filename
+vite.config.ts                Multiple entries, stable worker filename, icons
 dist/                         Generated extension; load this in Chrome
 ```
 
-## Extend the starter
+## Permissions and release
 
-Rename the extension in `public/manifest.json` and `package.json`. Keep their versions aligned. The extension uses `storage` and `tabs` permissions; content-script access is scoped to the shared blacklist. The popup's enabled switch remains the starter's sample preference and does not control the blocking timer. Never place secrets in extension code: all bundled files are accessible to users.
+Keep the versions in `public/manifest.json` and `package.json` aligned. The extension uses the `storage`, `tabs`, and `scripting` permissions. Site access is granted for the default sites at install and requested per domain afterwards through `optional_host_permissions`. Never place secrets in extension code: all bundled files are accessible to users.
 
-For a Chrome Web Store release, add original PNG icons (16, 32, 48, and 128 pixels), reference them in the manifest, and prepare the store listing and required disclosures. Run `npm run check`, then ZIP the **contents** of `dist` with `manifest.json` at the archive root. This starter does not publish automatically.
+Icons live in `public/icons/` (sources and the identity guide in `identity/`). For a Chrome Web Store release, prepare the store listing and required disclosures. Run `npm run check`, then ZIP the **contents** of `dist` with `manifest.json` at the archive root. Nothing publishes automatically.
 
 ## References
 

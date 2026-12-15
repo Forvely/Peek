@@ -12,22 +12,40 @@ timerHost.style.cssText =
 const timerShadow = timerHost.attachShadow({ mode: 'closed' });
 const timerStyle = document.createElement('style');
 timerStyle.textContent = `
-  .timer { display:inline-flex; width:max-content; white-space:nowrap; padding:4px 8px; border:1px solid #ffffff30; border-radius:12px;
-    background: #00000060;
-    font-family:system-ui,sans-serif; align-items:center; justify-content:center; font-size:12px; line-height:1;}
+  .timer { display:inline-flex; align-items:center; gap:7px; width:max-content; white-space:nowrap; padding:6px 11px 6px 8px;
+    border:1px solid #ffffff22; border-radius:999px; background:rgb(14 18 16 / .8);
+    font-family:Archivo,system-ui,sans-serif; line-height:1; }
   [hidden] { display:none; }
-  .label { color: #c5cee0; font-size:16px; font-weight:700; letter-spacing:.08em; text-align:center;}
-  .time { font-size:16px; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; color: white;}
+  svg { width:16px; height:16px; display:block; }
+  .label { color:#a2aba5; font-size:14px; font-weight:600; }
+  .time { color:#ffffff; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .low .time { color:#ff4a3d; }
 `;
-
 const timerPanel = document.createElement('div');
 timerPanel.className = 'timer';
 timerPanel.setAttribute('role', 'timer');
+// The mark shows the state: both bars full when paused, a red short bar near the end.
+const svgNs = 'http://www.w3.org/2000/svg';
+const timerMark = document.createElementNS(svgNs, 'svg');
+timerMark.setAttribute('viewBox', '0 0 256 256');
+timerMark.setAttribute('aria-hidden', 'true');
+const makeBar = (x: string) => {
+  const bar = document.createElementNS(svgNs, 'rect');
+  bar.setAttribute('x', x);
+  bar.setAttribute('width', '56');
+  bar.setAttribute('rx', '28');
+  timerMark.append(bar);
+  return bar;
+};
+const tallBar = makeBar('58');
+const shortBar = makeBar('142');
+tallBar.setAttribute('y', '32');
+tallBar.setAttribute('height', '184');
 const timerLabel = document.createElement('span');
 timerLabel.className = 'label';
 const timerDisplay = document.createElement('span');
 timerDisplay.className = 'time';
-timerPanel.append(timerLabel, timerDisplay);
+timerPanel.append(timerMark, timerLabel, timerDisplay);
 timerShadow.append(timerStyle, timerPanel);
 let timerReply: TimerReply | null = null;
 let timerReceivedAt = 0;
@@ -49,7 +67,7 @@ function renderSiteTimer() {
   const seconds = Math.ceil(
     Math.max(0, (timerReply.remainingMs ?? 0) - elapsed) / 1000,
   );
-  timerLabel.textContent = timerReply.running ? '' : 'PAUSED';
+  timerLabel.textContent = timerReply.running ? '' : 'Paused';
   timerLabel.hidden = Boolean(timerReply.running);
   timerDisplay.hidden = !timerReply.running;
   const hours = Math.floor(seconds / 3600);
@@ -68,13 +86,21 @@ function renderSiteTimer() {
     .join(':');
   timerPanel.setAttribute(
     'aria-label',
-    timerReply.running ? timerDisplay.textContent : 'PAUSED',
+    timerReply.running ? timerDisplay.textContent : 'Paused',
   );
   const parent = document.fullscreenElement ?? document.documentElement;
   if (timerHost.parentNode !== parent) parent.append(timerHost);
 
-  timerDisplay.style.color =
-    timerReply.running && seconds < 10 ? '#ff5555' : 'white';
+  const low = Boolean(timerReply.running) && seconds < 10;
+  timerPanel.classList.toggle('low', low);
+  const paused = !timerReply.running;
+  shortBar.setAttribute('y', paused ? '32' : low ? '160' : '112');
+  shortBar.setAttribute('height', paused ? '184' : low ? '56' : '104');
+  tallBar.setAttribute('fill', paused ? '#a2aba5' : '#c8f031');
+  shortBar.setAttribute(
+    'fill',
+    paused ? '#a2aba5' : low ? '#ff4a3d' : '#c8f031',
+  );
 }
 
 async function refreshSiteTimer() {

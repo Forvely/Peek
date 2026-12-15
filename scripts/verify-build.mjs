@@ -26,13 +26,22 @@ async function verifyAsset(path) {
 }
 
 await verifyAsset(manifest.background.service_worker);
-for (const contentScript of manifest.content_scripts) {
-  for (const script of contentScript.js) {
-    await verifyAsset(script);
-    const code = await readFile(resolve(root, script), 'utf8');
-    new (await import('node:vm')).Script(code);
-  }
+for (const icon of [
+  ...Object.values(manifest.icons),
+  ...Object.values(manifest.action.default_icon),
+  ...['paused', 'running', 'low', 'empty'].flatMap((state) => [
+    `icons/toolbar-${state}-16.png`,
+    `icons/toolbar-${state}-32.png`,
+  ]),
+])
+  await verifyAsset(icon);
+// The background worker registers this overlay at runtime, so it is not in the manifest.
+for (const script of ['assets/siteTimerOverlay.js']) {
+  await verifyAsset(script);
+  const code = await readFile(resolve(root, script), 'utf8');
+  new (await import('node:vm')).Script(code);
 }
+assert.ok(manifest.host_permissions?.length, 'Default sites need host access');
 for (const page of [
   manifest.action.default_popup,
   manifest.options_ui.page,

@@ -3,12 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Site Blocked</title>
+    <title>Blocked · Peek</title>
   </head>
-  <body>
+  <body class="blocked">
     <main>
-      <p>The site has been blocked</p>
-      <button id="continue-site">Continue to site</button>
+      <svg class="mark" viewBox="0 0 256 256" aria-hidden="true">
+        <rect x="58" y="32" width="56" height="184" rx="28" fill="#c8f031" />
+      </svg>
+      <h1 id="blocked-title">No time left for this site</h1>
+      <p>
+        Continue gives you five minutes. They only count down while a blocked
+        site is the tab in front of you.
+      </p>
+      <button id="continue-site" type="button">Continue to site</button>
     </main>
     <script type="module" src="/src/blocked.ts"></script>
   </body>

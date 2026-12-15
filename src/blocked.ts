@@ -1,5 +1,14 @@
+import './styles.css';
+
 const params = new URLSearchParams(window.location.search);
 const destination = params.get('destination');
+const title = document.querySelector('#blocked-title');
+try {
+  if (destination && title)
+    title.textContent = `No time left for ${new URL(destination).hostname.replace(/^www\./, '')}`;
+} catch {
+  /* Keep the generic title for an unreadable destination. */
+}
 const continueButton =
   document.querySelector<HTMLButtonElement>('#continue-site');
 const blockedStatus = document.createElement('p');

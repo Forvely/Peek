@@ -1,12 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "Chrome Extension Starter",
-  "description": "A TypeScript extension starter with a popup, options, and background service worker.",
+  "name": "Peek",
+  "description": "Blocks distracting sites and gives you a short allowance that only counts down while you are looking.",
   "version": "0.1.0",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "scripting"],
+  "optional_host_permissions": ["*://*/*"],
+  "icons": {
+    "16": "icons/toolbar-running-16.png",
+    "32": "icons/toolbar-running-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "action": {
-    "default_title": "Chrome Extension Starter",
-    "default_popup": "popup.html"
+    "default_title": "Peek",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/toolbar-empty-16.png",
+      "32": "icons/toolbar-empty-32.png"
+    }
   },
   "options_ui": {
     "page": "options.html",

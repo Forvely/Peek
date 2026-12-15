@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Peek identity</title>
+    <meta
+      name="claude:search"
+      content="Visual identity guide for a Chrome extension that blocks distracting sites and meters a short allowance that only counts down while you look. Shows the Half pause logo (two rounded bars, the second shorter), its timer states, colours, type, toolbar icons and in-product examples such as the countdown pill, popup and block page. Like a one-page brand book or logo usage guide."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --lime: #c8f031;
+        --ink: #0e1210;
+        --red: #ff4a3d;
+        --bg: light-dark(#ffffff, #0e1210);
+        --text: light-dark(#0e1210, #eef2ec);
+        --mute: light-dark(#59615c, #a2aba5);
+        --line: light-dark(#e2e6df, #262c28);
+        --soft: light-dark(#f2f4f0, #161b18);
+        --olive: light-dark(#4d6300, #c8f031);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 24px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.55 Archivo,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-weight: 800;
+        line-height: 1.05;
+        margin: 0 0 0.5em;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 64px);
+      }
+      h2 {
+        font-size: clamp(28px, 3.6vw, 40px);
+      }
+      h3 {
+        font-size: 19px;
+        letter-spacing: 0;
+      }
+      p {
+        margin: 0 0 1em;
+        max-width: 66ch;
+      }
+      .band {
+        padding-block: clamp(32px, 5vw, 72px);
+        padding-inline: max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      .mute {
+        color: var(--mute);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      code {
+        font:
+          14px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        overflow-x: auto;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        padding: 14px 16px;
+        border-radius: 12px;
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      }
+      .two {
+        display: grid;
+        gap: clamp(24px, 4vw, 56px);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+        align-items: center;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 20px;
+        background: var(--bg);
+      }
+      .nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .nav a {
+        color: inherit;
+      }
+      a {
+        color: var(--olive);
+      }
+      button {
+        font:
+          600 16px Archivo,
+          system-ui,
+          sans-serif;
+        border: 0;
+        border-radius: 12px;
+        min-height: 44px;
+        padding: 0 18px;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--olive);
+        outline-offset: 3px;
+      }
+
+      /* hero */
+      .hero {
+        background: var(--lime);
+        color: var(--ink);
+      }
+      .hero .mute {
+        color: #3b4720;
+      }
+      .hero .two {
+        align-items: end;
+      }
+      .stage {
+        background: var(--ink);
+        border-radius: 24px;
+        padding: clamp(24px, 4vw, 48px);
+        display: grid;
+        place-items: center;
+        gap: 18px;
+        color: #eef2ec;
+      }
+      .stage svg {
+        width: min(240px, 55vw);
+        height: auto;
+      }
+      .big {
+        font-size: clamp(48px, 9vw, 96px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      .tag {
+        display: inline-block;
+        background: var(--ink);
+        color: var(--lime);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      /* construction */
+      .constr {
+        background: var(--soft);
+        border-radius: 18px;
+        padding: 16px;
+      }
+      .constr svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      /* states */
+      .state svg {
+        width: 72px;
+        height: 72px;
+        display: block;
+        margin-bottom: 12px;
+      }
+      .state .px {
+        display: flex;
+        gap: 10px;
+        align-items: end;
+        margin-top: 12px;
+      }
+      .state .px img {
+        image-rendering: pixelated;
+        width: 48px;
+        height: 48px;
+      }
+      .state .px img + img {
+        width: 32px;
+        height: 32px;
+        image-rendering: auto;
+      }
+
+      /* colours */
+      .sw {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+      }
+      .sw div:first-child {
+        height: 120px;
+        display: flex;
+        align-items: end;
+        padding: 12px;
+        font-weight: 800;
+        font-size: 22px;
+      }
+      .sw div + div {
+        padding: 12px 14px;
+        font-size: 14px;
+      }
+      .sw b {
+        display: block;
+        font-size: 16px;
+      }
+
+      /* type */
+      .spec {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 18px;
+        font-size: 15px;
+      }
+      .spec dt {
+        color: var(--mute);
+      }
+      .spec dd {
+        margin: 0;
+      }
+
+      /* product */
+      .video {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        aspect-ratio: 16/9;
+        background: linear-gradient(160deg, #3a2a24, #14100e);
+      }
+      .video .scene {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 45%;
+        background: linear-gradient(#5b3b2c, #2a1c16);
+      }
+      .video .sun {
+        position: absolute;
+        right: 18%;
+        top: 22%;
+        width: 18%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #e98a55;
+      }
+      .video .bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: #ffffff33;
+      }
+      .video .bar i {
+        display: block;
+        height: 100%;
+        width: 38%;
+        background: #ff3b30;
+      }
+      .pill {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 11px 6px 8px;
+        border-radius: 999px;
+        background: rgb(14 18 16 / 0.8);
+        border: 1px solid #ffffff22;
+        color: #fff;
+        font:
+          700 16px/1 Archivo,
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      .pill svg {
+        width: 16px;
+        height: 16px;
+      }
+      .pill.p {
+        color: #a2aba5;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .pill.l {
+        color: var(--red);
+      }
+      .popup {
+        width: min(340px, 100%);
+        background: #0e1210;
+        color: #eef2ec;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid #262c28;
+      }
+      .popup .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+        font-weight: 800;
+      }
+      .popup .row svg {
+        width: 24px;
+        height: 24px;
+      }
+      .popup .t {
+        font-size: 56px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        margin: 14px 0 2px;
+      }
+      .popup .btns {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+        flex-wrap: wrap;
+      }
+      .b1 {
+        background: var(--lime);
+        color: var(--ink);
+      }
+      .b2 {
+        background: #1e2420;
+        color: #eef2ec;
+      }
+      .block {
+        background: #0e1210;
+        color: #eef2ec;
+        border-radius: 18px;
+        padding: clamp(28px, 5vw, 56px);
+        display: grid;
+        gap: 14px;
+        justify-items: start;
+      }
+      .block svg {
+        width: 72px;
+        height: 72px;
+      }
+      .block p {
+        color: #a2aba5;
+      }
+
+      /* misuse */
+      .dont svg {
+        width: 64px;
+        height: 64px;
+        display: block;
+        margin-bottom: 10px;
+      }
+      .dont .x {
+        color: var(--red);
+        font-weight: 800;
+      }
+
+      .lock {
+        display: flex;
+        align-items: center;
+        gap: 0.35em;
+        font-weight: 800;
+        font-size: clamp(40px, 7vw, 72px);
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .lock svg {
+        height: 0.9em;
+        width: 0.9em;
+      }
+      .clear {
+        background: var(--soft);
+        border-radius: 18px;
+        padding: 28px;
+        display: grid;
+        place-items: center;
+      }
+      .clear div {
+        outline: 2px dashed var(--mute);
+        outline-offset: 0;
+        padding: 0.5em;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band hero">
+      <div class="wrap two">
+        <div>
+          <span class="tag">Peek</span>
+          <h1 style="margin-top: 18px">
+            Peek, the site blocker that only counts while you look
+          </h1>
+          <p>
+            The logo is a pause sign with one bar running low. The extension
+            only spends your allowance while you look at a blocked site, and
+            pauses the rest of the time. The second bar is the time you have
+            left.
+          </p>
+          <nav class="nav" aria-label="Sections">
+            <a href="#mark">Mark</a><a href="#states">States</a
+            ><a href="#colour">Colour</a><a href="#type">Type</a
+            ><a href="#product">In the product</a><a href="#icons">Icons</a
+            ><a href="#rules">Rules</a><a href="#files">Files</a>
+          </nav>
+        </div>
+        <div
+          class="stage"
+          aria-label="Live example: the mark drains as the allowance counts down"
+        >
+          <svg id="live" viewBox="0 0 256 256"></svg>
+          <div class="big num" id="clock">05:00</div>
+          <div class="mute" style="color: #a2aba5" id="clockNote">
+            Counting down while you watch
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="band" id="mark">
+      <div class="wrap two">
+        <div>
+          <h2>Two bars on one baseline</h2>
+          <p>
+            The tall bar is the whole allowance. The short bar is what is left,
+            so it drains toward the shared baseline like a level. Both bars are
+            fully rounded so the mark matches the countdown pill it sits in.
+          </p>
+          <p>
+            The fixed logo always shows the short bar at 104 of 184 units, a
+            little over half. Only the product animates it.
+          </p>
+          <dl class="spec">
+            <dt>Grid</dt>
+            <dd>256 × 256</dd>
+            <dt>Bar width</dt>
+            <dd>56, ends fully round</dd>
+            <dt>Gap</dt>
+            <dd>28 (half a bar)</dd>
+            <dt>Tall bar</dt>
+            <dd>184</dd>
+            <dt>Short bar</dt>
+            <dd>104 (57%)</dd>
+            <dt>Optical lift</dt>
+            <dd>4 units above centre</dd>
+          </dl>
+        </div>
+        <div class="constr" aria-label="Construction drawing of the mark">
+          <svg viewBox="0 0 256 256">
+            <g stroke="var(--line)" stroke-width="1">
+              <path
+                d="M0 32H256M0 112H256M0 216H256M58 0V256M114 0V256M142 0V256M198 0V256"
+              />
+            </g>
+            <rect
+              x="58"
+              y="32"
+              width="56"
+              height="184"
+              rx="28"
+              fill="var(--text)"
+            />
+            <rect
+              x="142"
+              y="112"
+              width="56"
+              height="104"
+              rx="28"
+              fill="var(--olive)"
+            />
+            <g
+              fill="var(--mute)"
+              font-size="9"
+              font-family="Archivo,sans-serif"
+            >
+              <text x="120" y="28">184</text>
+              <text x="202" y="108">104</text>
+              <text x="80" y="236">56</text>
+              <text x="121" y="236">28</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="states" style="background: var(--soft)">
+      <div class="wrap">
+        <h2>The logo is the timer</h2>
+        <p>
+          The same two shapes show every state of the allowance, in the toolbar
+          icon and in the countdown pill. Swap the icon with
+          <code>chrome.action.setIcon</code> when the state changes.
+        </p>
+        <div class="grid" style="margin-top: 24px">
+          <div class="card state">
+            <svg data-s="paused" viewBox="0 0 256 256"></svg>
+            <h3>Paused</h3>
+            <p class="mute">
+              Both bars full: a plain pause sign. You switched away from the
+              blocked tab, so the clock stopped.
+            </p>
+            <div class="px">
+              <img
+                src="data:,"
+                data-i="paused-16"
+                alt="16 px paused icon"
+              /><img src="data:," data-i="paused-32" alt="32 px paused icon" />
+            </div>
+          </div>
+          <div class="card state">
+            <svg data-s="running" viewBox="0 0 256 256"></svg>
+            <h3>Running</h3>
+            <p class="mute">
+              The logo itself. The short bar shrinks with the time left.
+            </p>
+            <div class="px">
+              <img
+                src="data:,"
+                data-i="running-16"
+                alt="16 px running icon"
+              /><img
+                src="data:,"
+                data-i="running-32"
+                alt="32 px running icon"
+              />
+            </div>
+          </div>
+          <div class="card state">
+            <svg data-s="low" viewBox="0 0 256 256"></svg>
+            <h3>Last 10 seconds</h3>
+            <p class="mute">
+              The short bar turns signal red, the same moment the digits turn
+              red today.
+            </p>
+            <div class="px">
+              <img src="data:," data-i="low-16" alt="16 px low icon" /><img
+                src="data:,"
+                data-i="low-32"
+                alt="32 px low icon"
+              />
+            </div>
+          </div>
+          <div class="card state">
+            <svg data-s="empty" viewBox="0 0 256 256"></svg>
+            <h3>No time left</h3>
+            <p class="mute">
+              One bar, an empty slot. Used on the block page and in the toolbar
+              while blocked.
+            </p>
+            <div class="px">
+              <img src="data:," data-i="empty-16" alt="16 px empty icon" /><img
+                src="data:,"
+                data-i="empty-32"
+                alt="32 px empty icon"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="colour">
+      <div class="wrap">
+        <h2>Lime that holds up on any video</h2>
+        <p>
+          The countdown sits on top of YouTube and Reddit, which are full of red
+          and orange. Lime stands out against both, and red is kept for one job:
+          the last ten seconds.
+        </p>
+        <div class="grid" style="margin-top: 24px">
+          <div class="sw">
+            <div style="background: #c8f031; color: #0e1210">Lime</div>
+            <div>
+              <b>#C8F031</b>RGB 200 240 49. Fills, bars, main buttons. Never as
+              text on white.
+            </div>
+          </div>
+          <div class="sw">
+            <div style="background: #0e1210; color: #c8f031">Ink</div>
+            <div>
+              <b>#0E1210</b>RGB 14 18 16. Icon tile, popup, block page, text on
+              light.
+            </div>
+          </div>
+          <div class="sw">
+            <div style="background: #ff4a3d; color: #0e1210">Signal red</div>
+            <div>
+              <b>#FF4A3D</b>RGB 255 74 61. Last 10 seconds only. Not a brand
+              colour.
+            </div>
+          </div>
+          <div class="sw">
+            <div style="background: #4d6300; color: #fff">Olive</div>
+            <div>
+              <b>#4D6300</b>RGB 77 99 0. Links and accents on light pages, where
+              lime is too pale to read.
+            </div>
+          </div>
+        </div>
+        <div class="scroll" style="margin-top: 28px">
+          <table>
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Contrast</th>
+                <th>Use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Lime on ink</td>
+                <td class="num">14.3 : 1</td>
+                <td>Icons, pill, buttons in dark mode</td>
+              </tr>
+              <tr>
+                <td>Ink on lime</td>
+                <td class="num">14.3 : 1</td>
+                <td>Button labels</td>
+              </tr>
+              <tr>
+                <td>Olive on white</td>
+                <td class="num">6.8 : 1</td>
+                <td>Links and accent text in light mode</td>
+              </tr>
+              <tr>
+                <td>Lime on white</td>
+                <td class="num">1.3 : 1</td>
+                <td>Never</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mute" style="margin-top: 12px; font-size: 14px">
+          Contrast figures are approximate, worked out from the hex values.
+        </p>
+      </div>
+    </section>
+
+    <section class="band" id="type" style="background: var(--soft)">
+      <div class="wrap two">
+        <div>
+          <h2>Archivo, with digits that don't jump</h2>
+          <p>
+            One family for everything. Its numbers can be set to fixed width, so
+            <span class="num">04:11</span> and
+            <span class="num">04:10</span> take the same space and the pill
+            never wobbles.
+          </p>
+          <dl class="spec">
+            <dt>Titles</dt>
+            <dd>Archivo 800, tight tracking</dd>
+            <dt>Countdown</dt>
+            <dd>
+              Archivo 700, <code>font-variant-numeric: tabular-nums</code>
+            </dd>
+            <dt>Body and buttons</dt>
+            <dd>Archivo 400 and 600</dd>
+            <dt>Fallback</dt>
+            <dd><code>system-ui, sans-serif</code></dd>
+          </dl>
+          <p class="mute" style="margin-top: 14px; font-size: 14px">
+            Archivo is free under the SIL Open Font License. Bundle the woff2
+            files inside the extension: extension pages should not load fonts
+            from Google at runtime.
+          </p>
+        </div>
+        <div>
+          <div class="big num" style="color: var(--text)">04:37</div>
+          <div
+            style="
+              font-size: 32px;
+              font-weight: 800;
+              margin-top: 12px;
+              letter-spacing: -0.02em;
+            "
+          >
+            No time left for youtube.com
+          </div>
+          <p style="margin-top: 8px">
+            Your five minutes are used up. They come back when you press
+            Continue.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="product">
+      <div class="wrap">
+        <h2>In the product</h2>
+        <p>
+          The countdown pill is where people meet the brand most often. It keeps
+          its current place in the top-left corner and its closed shadow DOM,
+          with a new look.
+        </p>
+        <div class="grid" style="margin-top: 24px">
+          <div>
+            <div class="video">
+              <div class="sun"></div>
+              <div class="scene"></div>
+              <div class="bar"><i></i></div>
+              <span class="pill"
+                ><svg data-s="running" viewBox="0 0 256 256" data-c="lime"></svg
+                >04:37</span
+              >
+            </div>
+            <p class="mute" style="margin-top: 8px">Running</p>
+          </div>
+          <div>
+            <div class="video">
+              <div class="sun"></div>
+              <div class="scene"></div>
+              <div class="bar"><i></i></div>
+              <span class="pill p"
+                ><svg data-s="paused" viewBox="0 0 256 256" data-c="mute"></svg
+                >Paused</span
+              >
+            </div>
+            <p class="mute" style="margin-top: 8px">
+              Paused: grey, both bars full
+            </p>
+          </div>
+          <div>
+            <div class="video">
+              <div class="sun"></div>
+              <div class="scene"></div>
+              <div class="bar"><i></i></div>
+              <span class="pill l"
+                ><svg data-s="low" viewBox="0 0 256 256" data-c="lime"></svg
+                >00:07</span
+              >
+            </div>
+            <p class="mute" style="margin-top: 8px">Last 10 seconds</p>
+          </div>
+        </div>
+        <p class="mute" style="font-size: 14px; margin-top: 4px">
+          The video frames are drawn placeholders.
+        </p>
+
+        <div class="two" style="margin-top: 40px; align-items: start">
+          <div>
+            <h3>Popup</h3>
+            <div class="popup">
+              <div class="row">
+                <svg data-s="running" viewBox="0 0 256 256" data-c="lime"></svg
+                >Peek
+              </div>
+              <div class="t">04:37</div>
+              <div style="color: #a2aba5">left today on blocked sites</div>
+              <div class="btns">
+                <button class="b1" type="button">Clear timer</button
+                ><button class="b2" type="button">Settings</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>Block page</h3>
+            <div class="block">
+              <svg data-s="empty" viewBox="0 0 256 256" data-c="lime"></svg>
+              <div
+                style="
+                  font-size: clamp(26px, 4vw, 36px);
+                  font-weight: 800;
+                  line-height: 1.05;
+                "
+              >
+                No time left for youtube.com
+              </div>
+              <p style="margin: 0">
+                Continue gives you five minutes. They only count down while this
+                site is in front of you.
+              </p>
+              <button class="b1" type="button">Continue to site</button>
+            </div>
+          </div>
+        </div>
+        <p class="mute" style="font-size: 14px; margin-top: 16px">
+          The buttons are examples and do nothing here.
+        </p>
+      </div>
+    </section>
+
+    <section class="band" id="icons" style="background: var(--soft)">
+      <div class="wrap two" style="align-items: start">
+        <div>
+          <h2>Icons for Chrome</h2>
+          <p>
+            The toolbar icons fill their whole square with the ink tile, so the
+            lime bars read on both light and dark toolbars. The 16 px set is
+            drawn on its own pixel grid, not shrunk from the big logo.
+          </p>
+          <p>
+            The 128 px store icon keeps 16 px of clear space around a 96 px
+            tile, as the Chrome Web Store asks.
+          </p>
+          <div
+            style="
+              display: flex;
+              gap: 18px;
+              align-items: end;
+              flex-wrap: wrap;
+              margin-top: 10px;
+            "
+          >
+            <img
+              src="data:,"
+              data-i="icon-128"
+              alt="128 px store icon"
+              width="128"
+              height="128"
+            />
+            <img
+              src="data:,"
+              data-i="icon-48"
+              alt="48 px icon"
+              width="48"
+              height="48"
+            />
+            <img
+              src="data:,"
+              data-i="running-32"
+              alt="32 px toolbar icon"
+              width="32"
+              height="32"
+            />
+            <img
+              src="data:,"
+              data-i="running-16"
+              alt="16 px toolbar icon"
+              width="16"
+              height="16"
+            />
+          </div>
+        </div>
+        <div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 8px;
+            "
+          >
+            <h3 style="margin: 0">manifest.json</h3>
+            <button class="b2" type="button" data-copy="m1">Copy</button>
+          </div>
+          <pre><code id="m1">"icons": {
+  "16": "icons/toolbar-running-16.png",
+  "32": "icons/toolbar-running-32.png",
+  "48": "icons/icon-48.png",
+  "128": "icons/icon-128.png"
+},
+"action": {
+  "default_icon": {
+    "16": "icons/toolbar-empty-16.png",
+    "32": "icons/toolbar-empty-32.png"
+  }
+}</code></pre>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin: 18px 0 8px;
+            "
+          >
+            <h3 style="margin: 0">background.ts</h3>
+            <button class="b2" type="button" data-copy="m2">Copy</button>
+          </div>
+          <pre><code id="m2">type IconState = 'paused' | 'running' | 'low' | 'empty';
+
+function showState(state: IconState) {
+  void chrome.action.setIcon({
+    path: {
+      16: `icons/toolbar-${state}-16.png`,
+      32: `icons/toolbar-${state}-32.png`,
+    },
+  });
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="rules">
+      <div class="wrap">
+        <h2>Name, space and misuse</h2>
+        <div class="two" style="align-items: start">
+          <div>
+            <div class="lock">
+              <svg data-s="running" viewBox="0 0 256 256" data-c="text"></svg
+              >peek
+            </div>
+            <p style="margin-top: 16px">
+              Name in Archivo 800, lowercase, after the mark. The mark is as
+              tall as the name's x-height plus the ascender.
+            </p>
+            <div class="clear" style="margin-top: 20px">
+              <div>
+                <svg
+                  data-s="running"
+                  viewBox="0 0 256 256"
+                  data-c="text"
+                  style="width: 96px; height: 96px; display: block"
+                ></svg>
+              </div>
+            </div>
+            <p class="mute" style="margin-top: 10px">
+              Keep clear space of one bar width all round. Smallest size: 16 px,
+              and only with the 16 px drawing.
+            </p>
+          </div>
+          <div
+            class="grid"
+            style="
+              grid-template-columns: repeat(
+                auto-fit,
+                minmax(min(100%, 160px), 1fr)
+              );
+            "
+          >
+            <div class="card dont">
+              <svg data-s="paused" viewBox="0 0 256 256" data-c="text"></svg
+              ><span class="x">No</span> equal bars as the logo. That's any
+              pause icon; it means "paused" only inside the product.
+            </div>
+            <div class="card dont">
+              <svg
+                viewBox="0 0 256 256"
+                style="transform: rotate(180deg)"
+                data-s="running"
+                data-c="text"
+              ></svg
+              ><span class="x">No</span> flipping or rotating. The bars drain
+              toward the baseline.
+            </div>
+            <div class="card dont">
+              <svg data-s="running" viewBox="0 0 256 256" data-c="red"></svg
+              ><span class="x">No</span> red mark. Red means ten seconds left.
+            </div>
+            <div class="card dont">
+              <div
+                style="
+                  height: 64px;
+                  display: flex;
+                  align-items: center;
+                  font-weight: 800;
+                  font-size: 28px;
+                  color: #c8f031;
+                  margin-bottom: 10px;
+                "
+              >
+                peek
+              </div>
+              <span class="x">No</span> lime text on white. It can't be read.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="band"
+      id="files"
+      style="background: var(--ink); color: #eef2ec"
+    >
+      <div class="wrap">
+        <h2>Files</h2>
+        <p style="color: #a2aba5">
+          Everything lives in <code>identity/</code> in the extension
+          repository. Nothing in the extension is wired up yet.
+        </p>
+        <div class="scroll">
+          <table style="color: #eef2ec">
+            <tbody>
+              <tr>
+                <td><code>logo/symbol-*.svg</code></td>
+                <td>
+                  Mark in black, ink, white, lime, and on an ink or lime tile
+                </td>
+              </tr>
+              <tr>
+                <td><code>logo/state-*.svg</code></td>
+                <td>Paused, running, low and empty at full size</td>
+              </tr>
+              <tr>
+                <td><code>icons/toolbar-*-16|32.png</code></td>
+                <td>Toolbar icons for each state, with SVG sources</td>
+              </tr>
+              <tr>
+                <td><code>icons/icon-48.png, icon-128.png</code></td>
+                <td>Extensions page and Web Store</td>
+              </tr>
+              <tr>
+                <td><code>concepts/</code></td>
+                <td>The three first concepts, for reference</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      {
+        const LIME = '#C8F031',
+          RED = '#FF4A3D',
+          INK = '#0E1210';
+        const S = {
+          paused: [32, 184],
+          running: [112, 104],
+          low: [160, 56],
+          empty: null,
+        };
+        const col = (c) =>
+          ({ lime: LIME, mute: '#A2ABA5', text: 'var(--text)', red: RED })[c] ||
+          'var(--text)';
+        const sym = (s, c) => {
+          const r = S[s];
+          const a = col(c);
+          const b = s === 'low' ? RED : a;
+          return (
+            `<rect x="58" y="32" width="56" height="184" rx="28" fill="${a}"/>` +
+            (r
+              ? `<rect x="142" y="${r[0]}" width="56" height="${r[1]}" rx="28" fill="${b}"/>`
+              : '')
+          );
+        };
+        for (const el of document.querySelectorAll('svg[data-s]'))
+          el.innerHTML = sym(
+            el.dataset.s,
+            el.dataset.c || (el.closest('.state') ? 'text' : 'lime'),
+          );
+
+        const tile = (n, s) => {
+          const t16 = {
+              paused: [3, 10],
+              running: [8, 5],
+              low: [10, 3],
+              empty: null,
+            },
+            t32 = {
+              paused: [5, 20],
+              running: [14, 11],
+              low: [19, 6],
+              empty: null,
+            };
+          const b = (x, y, w, h, f, rx) =>
+            `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx ?? w / 2}" fill="${f}"/>`;
+          let v;
+          if (n === '16') {
+            const r = t16[s];
+            v = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="${INK}"/>${b(4, 3, 3, 10, LIME)}${r ? b(9, r[0], 3, r[1], s === 'low' ? RED : LIME, s === 'low' ? 0.75 : 1.5) : ''}</svg>`;
+          } else if (n === '32') {
+            const r = t32[s];
+            v = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${INK}"/>${b(8, 5, 6, 20, LIME)}${r ? b(18, r[0], 6, r[1], s === 'low' ? RED : LIME) : ''}</svg>`;
+          } else
+            v = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect x="16" y="16" width="96" height="96" rx="22" fill="${INK}"/>${b(41, 34, 19, 58, LIME)}${b(68, 59, 19, 33, LIME)}</svg>`;
+          return 'data:image/svg+xml,' + encodeURIComponent(v);
+        };
+        for (const im of document.querySelectorAll('img[data-i]')) {
+          const k = im.dataset.i;
+          im.src = k.startsWith('icon')
+            ? tile('128')
+            : tile(k.split('-')[1], k.split('-')[0]);
+        }
+
+        const live = document.getElementById('live'),
+          clock = document.getElementById('clock'),
+          note = document.getElementById('clockNote');
+        const total = 300;
+        let left = total,
+          paused = false,
+          tick = 0;
+        const draw = () => {
+          const h = left <= 0 ? 0 : Math.max(56, (184 * left) / total);
+          const low = left > 0 && left <= 10;
+          live.innerHTML =
+            `<rect x="58" y="32" width="56" height="184" rx="28" fill="${LIME}"/>` +
+            (paused
+              ? `<rect x="142" y="32" width="56" height="184" rx="28" fill="${LIME}"/>`
+              : h
+                ? `<rect x="142" y="${216 - h}" width="56" height="${h}" rx="28" fill="${low ? RED : LIME}"/>`
+                : '');
+          clock.textContent = paused
+            ? 'Paused'
+            : String(Math.floor(left / 60)).padStart(2, '0') +
+              ':' +
+              String(left % 60).padStart(2, '0');
+          clock.style.color = low ? RED : '';
+          note.textContent = paused
+            ? 'You looked away, so nothing is spent'
+            : left <= 0
+              ? 'No time left: blocked'
+              : 'Counting down while you watch';
+        };
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (still) {
+          left = 167;
+          draw();
+        } else {
+          draw();
+          const timer = setInterval(() => {
+            tick++;
+            if (left <= 0) {
+              if (tick % 4 === 0) {
+                left = total;
+              }
+              draw();
+              return;
+            }
+            if (tick % 20 === 8) {
+              paused = true;
+              draw();
+              return;
+            }
+            if (paused && tick % 20 === 11) {
+              paused = false;
+            }
+            if (!paused) left = Math.max(0, left - (left > 40 ? 9 : 1));
+            draw();
+          }, 250);
+        }
+        for (const btn of document.querySelectorAll('[data-copy]'))
+          btn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(
+                document.getElementById(btn.dataset.copy).textContent,
+              );
+              btn.textContent = 'Copied';
+            } catch {
+              btn.textContent = 'Select and copy';
+            }
+            setTimeout(() => (btn.textContent = 'Copy'), 1500);
+          });
+      }
+    </script>
+  </body>
+</html>

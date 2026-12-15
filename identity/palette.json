@@ -1,0 +1,77 @@
+{
+  "name": "Peek colour palette",
+  "updated": "2026-12-15",
+  "notes": [
+    "Single source for Peek's colours. src/styles.css and src/site-timer-overlay.ts use these hex values directly; keep them in sync when changing one.",
+    "Lime is a fill colour. Never use it as text on a light background (about 1.3:1 contrast); use olive there instead.",
+    "Signal red means 'last 10 seconds' only. It is not a brand colour.",
+    "Light/dark pairs map to CSS light-dark(light, dark)."
+  ],
+  "brand": {
+    "lime": {
+      "hex": "#C8F031",
+      "rgb": [200, 240, 49],
+      "use": "Logo bars, icons, main buttons, accents on dark"
+    },
+    "ink": {
+      "hex": "#0E1210",
+      "rgb": [14, 18, 16],
+      "use": "Icon tile, popup and block page background, text on light"
+    },
+    "signalRed": {
+      "hex": "#FF4A3D",
+      "rgb": [255, 74, 61],
+      "use": "Countdown and short bar in the last 10 seconds only"
+    },
+    "olive": {
+      "hex": "#4D6300",
+      "rgb": [77, 99, 0],
+      "use": "Links, focus rings and accent text on light pages"
+    }
+  },
+  "themed": {
+    "description": "Options page. Follows the device theme; both themes carry a slight lime tint.",
+    "background": { "light": "#F8FAEF", "dark": "#10140C" },
+    "text": { "light": "#0E1210", "dark": "#EEF3E2" },
+    "textMuted": { "light": "#5A6150", "dark": "#A6AE96" },
+    "accent": { "light": "#4D6300", "dark": "#C8F031" },
+    "focusRing": { "light": "#4D6300", "dark": "#C8F031" },
+    "fieldBackground": { "light": "#FDFEF8", "dark": "#171D10" },
+    "fieldBorder": { "light": "#D6DEC0", "dark": "#333C22" },
+    "toggleTrack": { "light": "#E6ECD2", "dark": "#232A17" },
+    "toggleTrackHover": { "light": "#DBE3C2", "dark": "#2D3520" },
+    "toggleThumb": { "light": "#FFFFFF", "dark": "#4D6300" },
+    "tagBackground": { "light": "#EEF5D0", "dark": "#283218" },
+    "tagText": { "light": "#3B4A00", "dark": "#DDF58A" },
+    "tagHover": { "light": "#DDE9B0", "dark": "#333C22" }
+  },
+  "alwaysDark": {
+    "description": "Popup and block page. Always ink, whatever the device theme.",
+    "background": "#0E1210",
+    "text": "#EEF2EC",
+    "textMuted": "#A2ABA5",
+    "secondaryButton": "#1E2420",
+    "secondaryButtonHover": "#2A322D"
+  },
+  "buttons": {
+    "primaryBackground": "#C8F031",
+    "primaryText": "#0E1210",
+    "primaryHover": "#B5DE1E"
+  },
+  "countdownPill": {
+    "description": "Overlay on YouTube/Reddit, top-left, inside a closed shadow DOM.",
+    "background": "rgb(14 18 16 / 0.8)",
+    "border": "#FFFFFF22",
+    "time": "#FFFFFF",
+    "timeLow": "#FF4A3D",
+    "barsRunning": "#C8F031",
+    "barsPaused": "#A2ABA5",
+    "label": "#A2ABA5"
+  },
+  "contrast": {
+    "note": "Approximate, calculated from the hex values.",
+    "limeOnInk": "14.3:1",
+    "oliveOnWhite": "6.8:1",
+    "limeOnWhite": "1.3:1 (never)"
+  }
+}
