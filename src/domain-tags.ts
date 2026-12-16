@@ -1,4 +1,9 @@
-import { BLACKLIST_KEY, readBlacklist, sitePatterns } from './shared/blacklist';
+import {
+  BLACKLIST_KEY,
+  DEFAULT_BLACKLIST,
+  readBlacklist,
+  sitePatterns,
+} from './shared/blacklist';
 
 // Accepts "example.com", "www.Example.com." or a pasted URL; returns the bare site.
 export function normalizeDomain(raw: string): string | null {
@@ -47,11 +52,23 @@ export async function mountDomainTags(): Promise<void> {
       console.error(error);
     });
 
+  // Releases the site access granted for an added domain. Defaults are granted by the
+  // manifest (required), so they cannot be removed and are skipped.
+  const releaseAccess = async (domain: string) => {
+    if (DEFAULT_BLACKLIST.includes(domain) || domains.includes(domain)) return;
+    try {
+      await chrome.permissions.remove({ origins: sitePatterns(domain) });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const removeDomain = (domain: string) => {
     domains = domains.filter((item) => item !== domain);
     message.textContent = `Removed ${domain}.`;
     render();
     void save();
+    void releaseAccess(domain);
   };
 
   // The countdown overlay needs access to the site; blocking itself works without it.
