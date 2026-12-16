@@ -815,3 +815,319 @@ button:hover {
     transition: none;
   }
 }
+
+/* Blocking methods: one switch row per method, its settings in an inset panel. */
+.methods .hint strong {
+  color: light-dark(#0e1210, #eef3e2);
+}
+.method-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.method {
+  padding: 18px 0;
+  border-top: 1px solid light-dark(#d6dec0, #333c22);
+}
+.method:last-child {
+  padding-bottom: 0;
+}
+.method .switch-row .hint {
+  margin-bottom: 0;
+}
+.method-config {
+  display: grid;
+  gap: 18px;
+  margin-top: 14px;
+  padding: 16px 18px 18px;
+  border-radius: 10px;
+  background: light-dark(#f1f5e1, #1e2515);
+}
+.method-config[hidden] {
+  display: none;
+}
+.config-field[hidden] {
+  display: none;
+}
+.config-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+}
+.config-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.method-config .minute-presets button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.config-text {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid light-dark(#d6dec0, #333c22);
+  border-radius: 9px;
+  background: light-dark(#fdfef8, #171d10);
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.config-text:focus-visible {
+  outline: none;
+  border-color: light-dark(#4d6300, #c8f031);
+  box-shadow: 0 0 0 1px light-dark(#4d6300, #c8f031);
+}
+
+/* A compact version of the minutes dial. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: light-dark(#e2eac6, #2a3319);
+  color: light-dark(#4d6300, #c8f031);
+}
+.stepper button:hover {
+  background: light-dark(#d6e0b3, #343f20);
+}
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.stepper .bar {
+  width: 12px;
+  height: 12px;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 2px;
+}
+.stepper [data-dir='1'] .bar {
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-size:
+    12px 2px,
+    2px 12px;
+}
+.stepper output {
+  width: 2ch;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.stepper-unit {
+  font-size: 14px;
+  font-weight: 600;
+  color: light-dark(#5a6150, #a6ae96);
+}
+/* One pill per pass, drawn like the logo's bars. */
+/* After the + button, so adding passes never moves − or +. */
+.pass-dots {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+.pass-dots i {
+  width: 8px;
+  height: 20px;
+  border-radius: 4px;
+  background: light-dark(#0e1210, #c8f031);
+}
+
+/* Forced wait: one bar per visit, each as tall as its wait. */
+.wait-ladder {
+  margin: 0;
+}
+.wait-ladder ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 116px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wait-ladder li {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 6px;
+  height: 100%;
+}
+.wait-ladder .rung {
+  align-self: center;
+  width: min(100%, 22px);
+  height: calc(var(--h, 1) * (100% - 24px));
+  min-height: 22px;
+  border-radius: 999px;
+  background: #c8f031;
+  transition: height 0.3s ease;
+}
+.wait-ladder li:first-child .rung {
+  background: light-dark(#0e1210, #eef3e2);
+}
+.wait-ladder b {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.wait-ladder figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: light-dark(#5a6150, #a6ae96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait-ladder .rung {
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .method-config {
+    padding: 14px;
+  }
+  .wait-ladder b {
+    font-size: 11px;
+  }
+}
+
+/* Cooldown: the Time per visit dial at a smaller size. */
+.minutes-dial.compact {
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.minutes-dial.compact button {
+  width: 34px;
+  height: 34px;
+  background: light-dark(#e2eac6, #2a3319);
+}
+.minutes-dial.compact button:hover {
+  background: light-dark(#d6e0b3, #343f20);
+}
+.minutes-dial.compact .bar {
+  width: 12px;
+  height: 12px;
+  background-size: 12px 2px;
+}
+.minutes-dial.compact [data-step^='-'] .bar {
+  background-size: 12px 2px;
+}
+.minutes-dial.compact button:not([data-step^='-']) .bar {
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-size:
+    12px 2px,
+    2px 12px;
+}
+.minutes-dial.compact .minutes-readout input {
+  font-size: 36px;
+  border-bottom-width: 2px;
+}
+.minutes-dial.compact .minutes-readout span {
+  font-size: 15px;
+}
+
+/* Typed commitment on the block page. */
+.blocked .commitment {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.blocked .commitment blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid #c8f031;
+  color: #eef2ec;
+  user-select: none;
+}
+.blocked button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Lock-in session length picker on the block page. */
+.blocked .lock-in {
+  display: grid;
+  gap: 10px;
+}
+.popup #clear-timer:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Locked settings: a giant lock over a faded, unusable settings page. */
+.options.locked {
+  opacity: 0.18;
+}
+.settings-lock {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.settings-lock .lock-icon {
+  grid-area: 1 / 1;
+  width: min(640px, 92vw);
+  max-height: 92vh;
+  color: #c8f031;
+}
+/* The text sits inside the lock's body. */
+.settings-lock .lock-text {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: min(440px, 70vw);
+  margin-top: min(36vh, 40vw);
+  text-align: center;
+  color: #0e1210;
+}
+.settings-lock h2 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 40px);
+  letter-spacing: -0.03em;
+}
+.settings-lock p {
+  margin: 0;
+  color: #2b3418;
+}
+.settings-lock button {
+  background: #0e1210;
+  color: #eef2ec;
+}
+.settings-lock .lock-status:empty {
+  display: none;
+}
+.settings-lock button:hover {
+  background: #2a322d;
+}
+.settings-lock button:disabled {
+  cursor: default;
+}
+.settings-lock .lock-text:focus {
+  outline: none;
+}
+.settings-lock :focus-visible {
+  outline-color: #0e1210;
+}

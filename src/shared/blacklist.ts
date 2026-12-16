@@ -36,17 +36,24 @@ export function sitePatterns(site: string): string[] {
 }
 
 export function isBlacklisted(url: string | undefined): boolean {
-  if (!url) return false;
+  return blacklistedSite(url) !== null;
+}
+
+// The blacklist entry a URL falls under, or null.
+export function blacklistedSite(url: string | undefined): string | null {
+  if (!url) return null;
   try {
     const parsed = new URL(url);
     // "youtube.com." is the same site as "youtube.com"; drop the trailing dot.
     const host = parsed.hostname.replace(/\.$/, '');
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
+      return null;
     return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      blacklist.some((site) => host === site || host.endsWith('.' + site))
+      blacklist.find((site) => host === site || host.endsWith('.' + site)) ??
+      null
     );
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -29,10 +29,10 @@ function clock(ms: number): string {
 export async function mountTimerLength(): Promise<void> {
   const input = document.querySelector<HTMLInputElement>('#timer-minutes');
   const steps = document.querySelectorAll<HTMLButtonElement>(
-    '.minutes-dial [data-step]',
+    '.timer-length .minutes-dial [data-step]',
   );
   const presets = document.querySelectorAll<HTMLButtonElement>(
-    '.minute-presets [data-minutes]',
+    '.timer-length .minute-presets [data-minutes]',
   );
   const message = document.querySelector<HTMLElement>('.timer-message');
   if (!input || !message) throw new Error('Timer length controls are missing.');
@@ -44,6 +44,8 @@ export async function mountTimerLength(): Promise<void> {
   const render = () => {
     input.value = String(minutes);
     input.style.setProperty('--digits', String(String(minutes).length));
+    // Lets the lock-in lengths re-cap: setting value fires no event of its own.
+    input.dispatchEvent(new Event('input'));
     for (const step of steps) {
       const delta = Number(step.dataset.step);
       step.disabled =

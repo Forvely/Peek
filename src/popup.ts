@@ -40,13 +40,19 @@ async function showTimer() {
   try {
     const reply = (await chrome.runtime.sendMessage({
       type: 'get-site-timer',
-    })) as { ok: boolean; remainingMs?: number };
+    })) as { ok: boolean; remainingMs?: number; locked?: boolean };
     if (!reply?.ok || !timeLeft || !timeNote) return;
     const remaining = reply.remainingMs ?? 0;
     timeLeft.textContent = formatTime(remaining);
     // The popup is never the active blocked tab, so time left here is not being spent.
     timeNote.textContent =
-      remaining === 0 ? 'Blocked sites are closed' : 'left on blocked sites';
+      remaining === 0
+        ? 'Blocked sites are closed'
+        : reply.locked
+          ? "left on blocked sites. You're locked in, so it can't be cleared."
+          : 'left on blocked sites';
+    const clear = document.querySelector<HTMLButtonElement>('#clear-timer');
+    if (clear) clear.disabled = reply.locked === true;
   } catch (error) {
     console.error(error);
   }

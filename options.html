@@ -329,6 +329,440 @@
           </section>
         </div>
       </section>
+      <section class="methods card" aria-labelledby="methods-title">
+        <h2 id="methods-title">Blocking methods</h2>
+        <p class="hint">
+          Extra hurdles between the block page and <strong>Continue</strong>.
+          Turn on as many as you like; they stack.
+        </p>
+        <ul class="method-list">
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-wait-label">Forced wait</p>
+                <p class="hint" id="m-wait-hint">
+                  Continue shows up only after a countdown, and the countdown
+                  can get longer each time you use it.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="m-wait-label"
+                aria-describedby="m-wait-hint"
+                aria-controls="m-wait-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-wait-config" hidden>
+              <div class="config-field">
+                <p class="config-label" id="m-wait-start">First wait</p>
+                <ul
+                  class="minute-presets"
+                  data-choice="single"
+                  data-ladder="start"
+                  aria-labelledby="m-wait-start"
+                >
+                  <li><button type="button" data-value="5">5 s</button></li>
+                  <li>
+                    <button type="button" data-value="10" aria-pressed="true">
+                      10 s
+                    </button>
+                  </li>
+                  <li><button type="button" data-value="30">30 s</button></li>
+                  <li><button type="button" data-value="60">60 s</button></li>
+                </ul>
+              </div>
+              <div class="config-field">
+                <p class="config-label" id="m-wait-grow">Each use after that</p>
+                <ul
+                  class="minute-presets"
+                  data-choice="single"
+                  data-ladder="grow"
+                  aria-labelledby="m-wait-grow"
+                >
+                  <li>
+                    <button type="button" data-value="0">Same wait</button>
+                  </li>
+                  <li>
+                    <button type="button" data-value="+10" aria-pressed="true">
+                      10 s longer
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-value="+30">30 s longer</button>
+                  </li>
+                  <li>
+                    <button type="button" data-value="x2">Twice as long</button>
+                  </li>
+                </ul>
+              </div>
+              <figure class="wait-ladder">
+                <ol aria-label="Wait before Continue, by visit today"></ol>
+                <figcaption>
+                  Your waits today, visit by visit. They start over at midnight.
+                </figcaption>
+              </figure>
+            </div>
+          </li>
+
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-type-label">Typed commitment</p>
+                <p class="hint" id="m-type-hint">
+                  You have to type a sentence or a reason before Continue
+                  unlocks.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="m-type-label"
+                aria-describedby="m-type-hint"
+                aria-controls="m-type-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-type-config">
+              <div class="config-field">
+                <p class="config-label" id="m-type-mode">What you type</p>
+                <ul
+                  class="minute-presets"
+                  data-choice="single"
+                  data-type-mode
+                  aria-labelledby="m-type-mode"
+                >
+                  <li>
+                    <button
+                      type="button"
+                      data-value="sentence"
+                      aria-pressed="true"
+                    >
+                      The same sentence
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-value="reason">
+                      A reason in my own words
+                    </button>
+                  </li>
+                </ul>
+              </div>
+              <div class="config-field" data-type-panel="sentence">
+                <label class="config-label" for="m-type-sentence"
+                  >Sentence to copy</label
+                >
+                <textarea id="m-type-sentence" class="config-text" rows="2">
+I'm choosing to spend my time here instead of on what I planned.</textarea>
+                <p class="config-note">
+                  Pasting is turned off on the block page. Every letter has to
+                  be typed.
+                </p>
+              </div>
+              <div class="config-field" data-type-panel="reason" hidden>
+                <p class="config-label" id="m-type-length">
+                  Shortest reason allowed
+                </p>
+                <div
+                  class="stepper"
+                  data-min="10"
+                  data-max="200"
+                  data-step="10"
+                >
+                  <button
+                    type="button"
+                    data-dir="-1"
+                    aria-label="Fewer characters"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                  <output aria-labelledby="m-type-length">40</output>
+                  <span class="stepper-unit">characters</span>
+                  <button
+                    type="button"
+                    data-dir="1"
+                    aria-label="More characters"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-cap-label">Daily pass cap</p>
+                <p class="hint" id="m-cap-hint">
+                  Each site gets a set number of passes a day. When they're
+                  gone, the site stays blocked until midnight.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="m-cap-label"
+                aria-describedby="m-cap-hint"
+                aria-controls="m-cap-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-cap-config" hidden>
+              <div class="config-field">
+                <p class="config-label" id="m-cap-count">
+                  Passes per site, per day
+                </p>
+                <div class="stepper" data-min="1" data-max="10" data-step="1">
+                  <button
+                    type="button"
+                    data-dir="-1"
+                    aria-label="One pass fewer"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                  <output aria-labelledby="m-cap-count">3</output>
+                  <button type="button" data-dir="1" aria-label="One pass more">
+                    <span class="bar"></span>
+                  </button>
+                  <span class="pass-dots" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-cool-label">Cooldown</p>
+                <p class="hint" id="m-cool-hint">
+                  When a visit's time runs out, no blocked site can be unlocked
+                  again for a while.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="m-cool-label"
+                aria-describedby="m-cool-hint"
+                aria-controls="m-cool-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-cool-config" hidden>
+              <div class="config-field">
+                <p class="config-label" id="m-cool-length">
+                  Time before the next pass
+                </p>
+                <div class="minutes-dial compact" data-min="5" data-max="480">
+                  <button
+                    type="button"
+                    data-step="-5"
+                    aria-label="Five minutes less"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                  <label class="minutes-readout">
+                    <input
+                      id="m-cool-minutes"
+                      type="number"
+                      inputmode="numeric"
+                      step="5"
+                      value="30"
+                      aria-labelledby="m-cool-length"
+                    />
+                    <span aria-hidden="true">min</span>
+                  </label>
+                  <button
+                    type="button"
+                    data-step="5"
+                    aria-label="Five minutes more"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                </div>
+                <ul class="minute-presets" aria-label="Common cooldowns">
+                  <li>
+                    <button type="button" data-minutes="15">15 min</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="30">30 min</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="60">1 hour</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="120">2 hours</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="240">4 hours</button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-lock-label">Lock-in session</p>
+                <p class="hint" id="m-lock-hint">
+                  Before a visit starts you pick how long it lasts. Once it
+                  starts you can't shorten or cancel it.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="m-lock-label"
+                aria-describedby="m-lock-hint"
+                aria-controls="m-lock-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-lock-config" hidden>
+              <div class="config-field">
+                <p class="config-label" id="m-lock-lengths">
+                  Lengths to choose from on the block page
+                </p>
+                <ul
+                  class="minute-presets"
+                  data-choice="multi"
+                  data-lock-lengths
+                  aria-labelledby="m-lock-lengths"
+                >
+                  <li>
+                    <button type="button" data-minutes="1" aria-pressed="true">
+                      1 min
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="2" aria-pressed="true">
+                      2 min
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="5" aria-pressed="true">
+                      5 min
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="10">10 min</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="15">15 min</button>
+                  </li>
+                  <li>
+                    <button type="button" data-minutes="30">30 min</button>
+                  </li>
+                </ul>
+                <p class="config-note lock-cap"></p>
+              </div>
+            </div>
+          </li>
+
+          <li class="method">
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="m-settings-label">
+                  Locked settings
+                </p>
+                <p class="hint" id="m-settings-hint">
+                  Nothing on this page can be changed while a lock is on.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="m-settings-label"
+                aria-describedby="m-settings-hint"
+                aria-controls="m-settings-config"
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="method-config" id="m-settings-config" hidden>
+              <div class="config-field">
+                <p class="config-label" id="m-settings-when">Lock settings</p>
+                <ul
+                  class="minute-presets"
+                  data-choice="single"
+                  data-lock-when
+                  aria-labelledby="m-settings-when"
+                >
+                  <li>
+                    <button
+                      type="button"
+                      data-value="blocking"
+                      aria-pressed="true"
+                    >
+                      During blocking hours
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-value="forever">Forever</button>
+                  </li>
+                </ul>
+                <p class="config-note" data-lock-blocking>
+                  Locked while your Continue timer is running, with no way to
+                  unlock. With no timer running, settings stay open.
+                </p>
+                <p class="config-note lock-warning" data-lock-forever hidden>
+                  Every time you open this page you'll have to wait to change
+                  anything, even to turn this lock off.
+                </p>
+                <p class="config-note">
+                  The lock starts the next time you open this page.
+                </p>
+              </div>
+              <div class="config-field">
+                <p class="config-label" id="m-settings-wait">
+                  Wait before unlocking
+                </p>
+                <div class="stepper" data-min="1" data-max="30" data-step="1">
+                  <button
+                    type="button"
+                    data-dir="-1"
+                    aria-label="One minute less"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                  <output aria-labelledby="m-settings-wait">1</output>
+                  <span class="stepper-unit">min</span>
+                  <button
+                    type="button"
+                    data-dir="1"
+                    aria-label="One minute more"
+                  >
+                    <span class="bar"></span>
+                  </button>
+                </div>
+                <p class="config-note">
+                  Unlocking lasts until you close or reload this page.
+                </p>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </section>
     </main>
     <script type="module" src="/src/options.ts"></script>
   </body>

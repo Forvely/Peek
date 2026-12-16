@@ -1,0 +1,209 @@
+import {
+  FORCED_WAIT_KEY,
+  readForcedWait,
+  waitSeconds,
+} from './shared/forced-wait';
+
+// Blocking methods card. Forced wait is saved and used by the block page; the
+// other methods are UI only for now.
+export function mountBlockingMethods(): void {
+  const card = document.querySelector<HTMLElement>('.methods');
+  if (!card) return;
+
+  // Each switch shows or hides the settings under it.
+  for (const sw of card.querySelectorAll<HTMLButtonElement>('.switch')) {
+    const config = document.getElementById(
+      sw.getAttribute('aria-controls') ?? '',
+    );
+    sw.addEventListener('click', () => {
+      const on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(on));
+      if (config) config.hidden = !on;
+    });
+  }
+
+  // Pill groups: one pick (data-choice="single") or several ("multi").
+  for (const group of card.querySelectorAll<HTMLElement>('[data-choice]')) {
+    const single = group.dataset.choice === 'single';
+    group.addEventListener('click', (event) => {
+      const pill = (event.target as Element).closest('button');
+      if (!pill || pill.disabled) return;
+      if (single) {
+        for (const other of group.querySelectorAll('button'))
+          other.setAttribute('aria-pressed', String(other === pill));
+      } else {
+        pill.setAttribute(
+          'aria-pressed',
+          String(pill.getAttribute('aria-pressed') !== 'true'),
+        );
+      }
+      group.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  // − and + steppers.
+  for (const stepper of card.querySelectorAll<HTMLElement>('.stepper')) {
+    const output = stepper.querySelector('output')!;
+    const dots = stepper.querySelector<HTMLElement>('.pass-dots');
+    const min = Number(stepper.dataset.min);
+    const max = Number(stepper.dataset.max);
+    const step = Number(stepper.dataset.step);
+    const render = () => {
+      const value = Number(output.value);
+      for (const button of stepper.querySelectorAll<HTMLButtonElement>(
+        'button',
+      ))
+        button.disabled =
+          button.dataset.dir === '1' ? value >= max : value <= min;
+      if (dots)
+        dots.replaceChildren(
+          ...Array.from({ length: value }, () => document.createElement('i')),
+        );
+    };
+    stepper.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>(
+        'button[data-dir]',
+      );
+      if (!button) return;
+      const next = Number(output.value) + Number(button.dataset.dir) * step;
+      output.value = String(Math.min(max, Math.max(min, next)));
+      render();
+    });
+    render();
+  }
+
+  // Cooldown: a smaller copy of the Time per visit dial, in 5-minute steps.
+  for (const dial of card.querySelectorAll<HTMLElement>('.minutes-dial')) {
+    const input = dial.querySelector('input')!;
+    const presets = dial.nextElementSibling;
+    const min = Number(dial.dataset.min);
+    const max = Number(dial.dataset.max);
+    const set = (minutes: number) => {
+      const value = Math.min(max, Math.max(min, Math.round(minutes) || min));
+      input.value = String(value);
+      input.style.setProperty('--digits', String(input.value.length));
+      for (const button of dial.querySelectorAll<HTMLButtonElement>(
+        '[data-step]',
+      ))
+        button.disabled =
+          Number(button.dataset.step) > 0 ? value >= max : value <= min;
+      for (const preset of presets?.querySelectorAll<HTMLButtonElement>(
+        '[data-minutes]',
+      ) ?? [])
+        preset.setAttribute(
+          'aria-pressed',
+          String(Number(preset.dataset.minutes) === value),
+        );
+    };
+    dial.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>(
+        '[data-step]',
+      );
+      if (button) set(Number(input.value) + Number(button.dataset.step));
+    });
+    input.addEventListener('input', () =>
+      input.style.setProperty('--digits', String(input.value.length || 1)),
+    );
+    input.addEventListener('change', () => set(Number(input.value)));
+    presets?.addEventListener('click', (event) => {
+      const preset = (event.target as Element).closest<HTMLButtonElement>(
+        '[data-minutes]',
+      );
+      if (preset) set(Number(preset.dataset.minutes));
+    });
+    set(Number(input.value));
+  }
+
+  // Forced wait: every change saves; the ladder shows the first six waits.
+  const waitSwitch = card.querySelector<HTMLButtonElement>(
+    '[aria-controls="m-wait-config"]',
+  );
+  const waitConfig = document.getElementById('m-wait-config');
+  const ladder = card.querySelector<HTMLOListElement>('.wait-ladder ol');
+  const ladderGroups = card.querySelectorAll<HTMLElement>('[data-ladder]');
+  const picked = (name: string) =>
+    card.querySelector<HTMLButtonElement>(
+      `[data-ladder="${name}"] [aria-pressed="true"]`,
+    )?.dataset.value;
+  const currentWait = () =>
+    readForcedWait({
+      on: waitSwitch?.getAttribute('aria-checked') === 'true',
+      start: Number(picked('start')),
+      grow: picked('grow'),
+    });
+  const drawLadder = () => {
+    if (!ladder) return;
+    const settings = currentWait();
+    const waits = Array.from({ length: 6 }, (_, i) => waitSeconds(settings, i));
+    const longest = Math.max(...waits);
+    ladder.replaceChildren(
+      ...waits.map((wait, i) => {
+        const li = document.createElement('li');
+        // Square root keeps the early, short waits visibly different.
+        li.style.setProperty('--h', String(Math.sqrt(wait / longest)));
+        const label =
+          wait >= 60 ? `${+(wait / 60).toFixed(1)} min` : `${wait} s`;
+        li.innerHTML = `<span class="rung"></span><b>${label}</b>`;
+        li.setAttribute('aria-label', `Visit ${i + 1}: ${label}`);
+        return li;
+      }),
+    );
+  };
+  const saveWait = () => {
+    drawLadder();
+    chrome.storage.local
+      .set({ [FORCED_WAIT_KEY]: currentWait() })
+      .catch(console.error);
+  };
+  // Runs after the switch handler above has flipped aria-checked.
+  waitSwitch?.addEventListener('click', saveWait);
+  ladderGroups.forEach((group) => group.addEventListener('change', saveWait));
+  chrome.storage.local
+    .get(FORCED_WAIT_KEY)
+    .then((stored) => {
+      const settings = readForcedWait(stored[FORCED_WAIT_KEY]);
+      waitSwitch?.setAttribute('aria-checked', String(settings.on));
+      if (waitConfig) waitConfig.hidden = !settings.on;
+      for (const group of ladderGroups) {
+        const value = String(
+          group.dataset.ladder === 'start' ? settings.start : settings.grow,
+        );
+        for (const pill of group.querySelectorAll<HTMLButtonElement>('button'))
+          pill.setAttribute(
+            'aria-pressed',
+            String(pill.dataset.value === value),
+          );
+      }
+    })
+    .catch(console.error)
+    .finally(drawLadder);
+
+  // Typed commitment: show the field for the chosen kind of text.
+  const typeMode = card.querySelector<HTMLElement>('[data-type-mode]');
+  typeMode?.addEventListener('change', () => {
+    const mode = typeMode.querySelector<HTMLButtonElement>(
+      '[aria-pressed="true"]',
+    )?.dataset.value;
+    for (const panel of card.querySelectorAll<HTMLElement>('[data-type-panel]'))
+      panel.hidden = panel.dataset.typePanel !== mode;
+  });
+
+  // Lock-in session: lengths longer than the time per visit can't be picked.
+  const lengths = card.querySelector<HTMLElement>('[data-lock-lengths]');
+  const cap = card.querySelector<HTMLElement>('.lock-cap');
+  const minutesInput =
+    document.querySelector<HTMLInputElement>('#timer-minutes');
+  const capLengths = () => {
+    const limit = Number(minutesInput?.value) || 5;
+    for (const pill of lengths?.querySelectorAll<HTMLButtonElement>('button') ??
+      []) {
+      const over = Number(pill.dataset.minutes) > limit;
+      pill.disabled = over;
+      if (over) pill.setAttribute('aria-pressed', 'false');
+    }
+    if (cap)
+      cap.textContent = `A session can't be longer than your time per visit, ${limit} min.`;
+  };
+  minutesInput?.addEventListener('input', capLengths);
+  capLengths();
+}

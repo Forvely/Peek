@@ -1,5 +1,6 @@
 import {
   BLACKLIST_KEY,
+  blacklistedSite,
   getBlacklist,
   getChannel,
   isBlacklisted,
@@ -21,6 +22,22 @@ import {
   readSaveTabSettings,
 } from './shared/saved-tabs';
 import { SCHEDULE_KEY, isBlockingTime, readSchedule } from './shared/schedule';
+import {
+  PASS_CAP_KEY,
+  PASS_USES_KEY,
+  passesLeft,
+  readPassCap,
+  readPassUses,
+} from './shared/pass-cap';
+import { today } from './shared/forced-wait';
+import { LOCK_IN_KEY, readLockIn } from './shared/lock-in';
+import {
+  COOLDOWN_KEY,
+  COOLDOWN_VISITS_KEY,
+  cooldownEndsAt,
+  readCooldown,
+  readCooldownVisits,
+} from './shared/cooldown';
 
 let timer: SiteTimer | null = null;
 let schedule = readSchedule(undefined);
@@ -91,6 +108,7 @@ async function loadTimer() {
       remainingMs: saved?.remainingMs ?? 0,
       activeTabId: null,
       activeSince: null,
+      ...(saved?.locked && { locked: true }),
     };
   }
 }
@@ -98,7 +116,10 @@ async function loadTimer() {
 async function persistTimer() {
   await chrome.storage.session.set({ siteTimer: timer });
   await chrome.storage.local.set({
-    siteTimer: { remainingMs: timer!.remainingMs },
+    siteTimer: {
+      remainingMs: timer!.remainingMs,
+      ...(timer!.locked && { locked: true }),
+    },
   });
 }
 
@@ -167,6 +188,17 @@ async function closeAndSave(tabs: chrome.tabs.Tab[]) {
   await chrome.tabs.remove([...closing] as number[]).catch(console.error);
 }
 
+// The visit just ended: the cooldown starts now.
+async function endVisit(now = Date.now()) {
+  const visits = readCooldownVisits(
+    (await chrome.storage.local.get(COOLDOWN_VISITS_KEY))[COOLDOWN_VISITS_KEY],
+  );
+  if (!visits.running) return;
+  await chrome.storage.local.set({
+    [COOLDOWN_VISITS_KEY]: { running: false, ended: now },
+  });
+}
+
 async function reconcile() {
   await loadBlacklist();
   await loadTimer();
@@ -192,8 +224,10 @@ async function reconcile() {
   await persistTimer();
   if (timer.remainingMs === 0) {
     // Running out just now closes and saves; otherwise blocked tabs are redirected.
-    if (before > 0) await closeAndSave(tabs);
-    else
+    if (before > 0) {
+      await endVisit(now);
+      await closeAndSave(tabs);
+    } else
       await Promise.all(
         tabs.filter((tab) => isBlacklisted(tab.url)).map(redirect),
       );
@@ -282,6 +316,13 @@ chrome.runtime.onMessage.addListener(
     };
     void enqueue(async () => {
       await loadBlacklist();
+      // A lock-in session can't be cleared or swapped for a shorter one.
+      if (
+        request.type !== 'get-site-timer' &&
+        (await reconcile()).locked &&
+        timer!.remainingMs > 0
+      )
+        return { ok: false, error: 'Locked in until this visit runs out.' };
       if (request.type === 'start-site-timer') {
         const blockedPage = new URL(chrome.runtime.getURL('blocked.html'));
         const senderPage = sender.url ? new URL(sender.url) : null;
@@ -298,15 +339,46 @@ chrome.runtime.onMessage.addListener(
         ) {
           throw new Error('Invalid timer request.');
         }
+        // Checked here, not only on the block page, so the cap can't be skipped.
+        const site = blacklistedSite(request.destination)!;
+        const stored = await chrome.storage.local.get([
+          PASS_CAP_KEY,
+          PASS_USES_KEY,
+          COOLDOWN_KEY,
+          COOLDOWN_VISITS_KEY,
+        ]);
+        const visits = readCooldownVisits(stored[COOLDOWN_VISITS_KEY]);
+        if (
+          cooldownEndsAt(readCooldown(stored[COOLDOWN_KEY]), visits, Date.now())
+        )
+          return { ok: false, error: 'Blocked sites are cooling down.' };
+        const uses = readPassUses(stored[PASS_USES_KEY]);
+        if (passesLeft(readPassCap(stored[PASS_CAP_KEY]), uses, site) === 0)
+          return { ok: false, error: 'No passes left for this site today.' };
+        // Counted even while the cap is off, so turning it on mid-day is accurate.
+        await chrome.storage.local.set({
+          [PASS_USES_KEY]: {
+            day: today(),
+            sites: { ...uses, [site]: (uses[site] ?? 0) + 1 },
+          },
+        });
         // The budget starts here, but only begins counting after navigation to a blocked site.
+        const lockIn = readLockIn(
+          (await chrome.storage.local.get(LOCK_IN_KEY))[LOCK_IN_KEY],
+        );
         timer = {
           remainingMs: request.durationMs,
           activeTabId: null,
           activeSince: null,
+          ...(lockIn.on && { locked: true }),
         };
         await persistTimer();
+        await chrome.storage.local.set({
+          [COOLDOWN_VISITS_KEY]: { ...visits, running: true },
+        });
       }
       if (request.type === 'reset-site-timer') {
+        await endVisit();
         timer = {
           remainingMs: 0,
           activeTabId: null,
@@ -321,6 +393,7 @@ chrome.runtime.onMessage.addListener(
         running:
           state.activeTabId !== null && sender.tab?.id === state.activeTabId,
         blocked: await needsTimer(sender.tab?.url),
+        locked: state.locked === true && state.remainingMs > 0,
       };
     }).then(sendResponse, () =>
       sendResponse({ ok: false, error: 'Could not update the site timer.' }),

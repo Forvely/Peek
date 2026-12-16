@@ -27,7 +27,22 @@ const {
   setAllowedSubreddits,
   setBlacklist,
   sitePatterns,
+  blacklistedSite,
 } = await load('src/shared/blacklist.ts');
+// pass-cap.ts imports today() from forced-wait.ts; pass the day in instead.
+const passCap = await import(
+  `data:text/javascript;base64,${Buffer.from(
+    (
+      await transformWithOxc(
+        (await source('src/shared/pass-cap.ts')).replace(
+          /^import[\s\S]*?;\s*/m,
+          'const today = () => "2026-1-2";\n',
+        ),
+        'pass-cap.ts',
+      )
+    ).code,
+  ).toString('base64')}`
+);
 // channels.ts imports blacklist.ts; drop that import and pass the one value it uses.
 const channelsCode = (await source('src/shared/channels.ts')).replace(
   /^import[\s\S]*?;\s*/gm,
@@ -53,6 +68,8 @@ const { SUBREDDITS_KEY, readSubreddits } = await import(
 const { SAVED_TABS_KEY, readSaveTabSettings, readSavedTabs, timeAgo } =
   await load('src/shared/saved-tabs.ts');
 // saved-tabs.ts runs in the same context as the worker, so it sees the fake chrome and clock.
+const lockIn = await load('src/shared/lock-in.ts');
+const cooldown = await load('src/shared/cooldown.ts');
 const backgroundSource =
   (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
   (await source('src/background.ts')).replace(/^import[\s\S]*?;\s*/gm, '');
@@ -190,6 +207,11 @@ async function harness({
     SCHEDULE_KEY,
     readSchedule,
     isBlockingTime,
+    blacklistedSite,
+    ...passCap,
+    ...lockIn,
+    ...cooldown,
+    today: () => '2026-1-2',
     getChannel: async () => ({ handle: 'test', name: 'Test' }),
     // Stubbed so tests never reach YouTube; the real lookup is in blacklist.ts.
     isWhitelisted: async (url) => whitelisted.includes(url),
@@ -621,6 +643,12 @@ class Element {
   setAttribute(name, value) {
     this.attributes[name] = value;
   }
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
   addEventListener(name, handler) {
     this.events[name] = handler;
   }
@@ -672,6 +700,8 @@ test('Continue grants a duration without writing storage and handles failure', a
       chunks,
       console,
       URLSearchParams,
+      setInterval,
+      clearInterval,
       window: { location },
       document: {
         querySelector: () => button,
@@ -850,4 +880,201 @@ test('blocking follows the saved days and hours', () => {
     isBlockingTime(readSchedule({ days: [] }), at(0, '12:00')),
     false,
   );
+});
+
+test('forced wait grows per use and resets each day', async () => {
+  const { readForcedWait, readUsesToday, waitSeconds } = await load(
+    'src/shared/forced-wait.ts',
+  );
+  const off = readForcedWait(undefined);
+  assert.deepEqual(off, { on: false, start: 10, grow: '+10' });
+  assert.deepEqual(readForcedWait({ on: true, start: 7, grow: 'x3' }), {
+    on: true,
+    start: 10,
+    grow: '+10',
+  });
+  const ladder = (grow) =>
+    [0, 1, 2, 3].map((uses) => waitSeconds({ on: true, start: 5, grow }, uses));
+  assert.deepEqual(ladder('0'), [5, 5, 5, 5]);
+  assert.deepEqual(ladder('+30'), [5, 35, 65, 95]);
+  assert.deepEqual(ladder('x2'), [5, 10, 20, 40]);
+  assert.equal(readUsesToday({ day: '2026-1-2', count: 3 }, '2026-1-2'), 3);
+  assert.equal(readUsesToday({ day: '2026-1-1', count: 3 }, '2026-1-2'), 0);
+  assert.equal(readUsesToday(undefined, '2026-1-2'), 0);
+});
+
+test('typed commitment unlocks on the sentence or a long enough reason', async () => {
+  const { DEFAULT_SENTENCE, commitmentMet, readTypedCommitment } = await load(
+    'src/shared/typed-commitment.ts',
+  );
+  const off = readTypedCommitment(undefined);
+  assert.deepEqual(off, {
+    on: false,
+    mode: 'sentence',
+    sentence: DEFAULT_SENTENCE,
+    minLength: 40,
+  });
+  assert.equal(commitmentMet(off, ''), true);
+  assert.equal(
+    readTypedCommitment({ sentence: '   ' }).sentence,
+    DEFAULT_SENTENCE,
+  );
+  assert.equal(readTypedCommitment({ minLength: 999 }).minLength, 200);
+  assert.equal(readTypedCommitment({ minLength: 3 }).minLength, 10);
+
+  const sentence = readTypedCommitment({
+    on: true,
+    sentence: 'I  choose this.',
+  });
+  assert.equal(commitmentMet(sentence, 'I choose this'), false);
+  assert.equal(commitmentMet(sentence, ' I choose\nthis. '), true);
+  assert.equal(commitmentMet(sentence, 'i choose this.'), false);
+
+  const reason = readTypedCommitment({
+    on: true,
+    mode: 'reason',
+    minLength: 10,
+  });
+  assert.equal(commitmentMet(reason, 'too   short'), false);
+  assert.equal(commitmentMet(reason, 'long enough!'), true);
+});
+
+test('daily pass cap counts per site and resets each day', async () => {
+  const { readPassCap, readPassUses, passesLeft } = passCap;
+  assert.deepEqual(readPassCap(undefined), { on: false, count: 3 });
+  assert.deepEqual(readPassCap({ on: true, count: 11 }), {
+    on: true,
+    count: 3,
+  });
+  const uses = readPassUses({ day: '2026-1-2', sites: { 'reddit.com': 2 } });
+  assert.deepEqual(
+    readPassUses({ day: '2026-1-1', sites: { 'reddit.com': 2 } }),
+    {},
+  );
+  const cap = { on: true, count: 2 };
+  assert.equal(passesLeft(cap, uses, 'reddit.com'), 0);
+  assert.equal(passesLeft(cap, uses, 'youtube.com'), 2);
+  assert.equal(passesLeft({ on: false, count: 2 }, uses, 'reddit.com'), null);
+});
+
+test('the worker refuses Continue once a site has used its passes today', async () => {
+  const app = await harness({ local: { passCap: { on: true, count: 1 } } });
+  assert.equal((await app.start()).ok, true);
+  assert.deepEqual(app.state.local.passCapUses, {
+    day: '2026-1-2',
+    sites: { 'youtube.com': 1 },
+  });
+  const refused = await app.start();
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /No passes left/);
+});
+
+test('a lock-in session cannot be cleared or replaced until it runs out', async () => {
+  const { lockInChoices, readLockIn } = lockIn;
+  assert.deepEqual(readLockIn(undefined), { on: false, lengths: [1, 2, 5] });
+  assert.deepEqual(
+    readLockIn({ on: true, lengths: [30, 7, 1] }).lengths,
+    [1, 30],
+  );
+  assert.deepEqual(
+    lockInChoices({ on: true, lengths: [1, 10, 30] }, 15),
+    [1, 10],
+  );
+  assert.deepEqual(lockInChoices({ on: true, lengths: [10] }, 5), [5]);
+
+  const app = await harness({ local: { lockIn: { on: true, lengths: [1] } } });
+  assert.equal((await app.start(60000)).ok, true);
+  assert.equal((await app.poll()).locked, true);
+  assert.equal(app.state.local.siteTimer.locked, true); // survives a browser restart
+  const cleared = await app.message({ type: 'reset-site-timer' });
+  assert.equal(cleared.ok, false);
+  assert.match(cleared.error, /Locked in/);
+  assert.equal((await app.start(1000)).ok, false); // no swapping for a shorter one
+  app.state.tabs[0].url = 'https://youtube.com/';
+  await app.poll();
+  app.state.now += 60000;
+  assert.equal((await app.poll()).locked, false);
+  assert.equal((await app.message({ type: 'reset-site-timer' })).ok, true);
+});
+
+test('settings lock applies while a visit runs, or always', async () => {
+  const { readSettingsLock, isLocked } = await load(
+    'src/shared/settings-lock.ts',
+  );
+  assert.deepEqual(readSettingsLock(undefined), {
+    on: false,
+    when: 'blocking',
+    waitMinutes: 1,
+  });
+  assert.deepEqual(readSettingsLock({ on: true, when: 'x', waitMinutes: 99 }), {
+    on: true,
+    when: 'blocking',
+    waitMinutes: 1,
+  });
+  const blocking = { on: true, when: 'blocking', waitMinutes: 1 };
+  assert.equal(isLocked(blocking, true), true);
+  assert.equal(isLocked(blocking, false), false);
+  assert.equal(isLocked({ ...blocking, when: 'forever' }, false), true);
+  assert.equal(isLocked({ ...blocking, on: false }, true), false);
+});
+
+test('cooldown blocks every site until its time after the visit ended', async () => {
+  const { readCooldown, readCooldownVisits, cooldownEndsAt } = await load(
+    'src/shared/cooldown.ts',
+  );
+  assert.deepEqual(readCooldown(undefined), { on: false, minutes: 30 });
+  assert.deepEqual(readCooldown({ on: true, minutes: 1 }), {
+    on: true,
+    minutes: 30,
+  });
+  assert.deepEqual(readCooldownVisits({ running: 'yes', ended: 'x' }), {
+    running: false,
+    ended: null,
+  });
+  const visits = readCooldownVisits({ running: false, ended: 0 });
+  const on = { on: true, minutes: 30 };
+  assert.equal(cooldownEndsAt(on, visits, 60000), 1800000);
+  assert.equal(cooldownEndsAt(on, visits, 1800000), null);
+  assert.equal(cooldownEndsAt({ on: false, minutes: 30 }, visits, 60000), null);
+  assert.equal(cooldownEndsAt(on, readCooldownVisits(undefined), 60000), null);
+});
+
+test('the worker refuses Continue for every blocked site while cooling down', async () => {
+  const app = await harness({ local: { cooldown: { on: true, minutes: 30 } } });
+  assert.equal((await app.start(2000)).ok, true);
+  app.state.tabs[0].url = 'https://youtube.com/watch?v=test';
+  await app.poll();
+  // Still on the visit: the cooldown hasn't started.
+  assert.deepEqual(app.state.local.cooldownVisits, {
+    running: true,
+    ended: null,
+  });
+  app.state.now += 2001;
+  assert.equal((await app.poll()).remainingMs, 0);
+  const endedAt = app.state.now;
+  assert.deepEqual(app.state.local.cooldownVisits, {
+    running: false,
+    ended: endedAt,
+  });
+  app.state.tabs.push({
+    id: 7,
+    windowId: 1,
+    active: true,
+    url: extensionOrigin + '/blocked.html?destination=https://reddit.com/',
+  });
+  const start = () =>
+    app.message(
+      {
+        type: 'start-site-timer',
+        durationMs: 1000,
+        destination: 'https://reddit.com/',
+      },
+      7,
+    );
+  // The YouTube visit cooled down Reddit too.
+  const refused = await start();
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /cooling down/);
+  app.state.now = endedAt + 30 * 60000;
+  assert.equal((await start()).ok, true);
 });
