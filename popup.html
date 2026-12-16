@@ -32,7 +32,22 @@
       <div class="actions">
         <button id="clear-timer" type="button">Clear timer</button>
         <button id="open-options" class="quiet" type="button">Settings</button>
+        <button
+          id="saved-tabs-toggle"
+          class="quiet saved-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="saved-tabs"
+        >
+          Saved tabs <span id="saved-count" class="saved-count"></span>
+        </button>
       </div>
+      <section id="saved-tabs" class="saved-tabs" hidden>
+        <p id="saved-empty" class="saved-empty" hidden>
+          Tabs closed when your time runs out show up here.
+        </p>
+        <ul id="saved-list" class="saved-list"></ul>
+      </section>
     </main>
     <script type="module" src="/src/popup.ts"></script>
   </body>

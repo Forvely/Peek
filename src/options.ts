@@ -1,6 +1,7 @@
 import './styles.css';
 import { mountDomainTags } from './domain-tags';
 import { mountAdvancedSettings } from './advanced-settings';
+import { mountTimerLength } from './timer-length-setting';
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'theme';
@@ -57,4 +58,5 @@ systemDark.addEventListener('change', () => {
 
 void initTheme();
 void mountDomainTags();
+void mountTimerLength();
 void mountAdvancedSettings();

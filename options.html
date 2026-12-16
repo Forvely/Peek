@@ -6,37 +6,63 @@
     <title>Peek settings</title>
   </head>
   <body>
-    <button
-      type="button"
-      class="theme-toggle"
-      role="switch"
-      aria-checked="false"
-      aria-label="Dark mode"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.5" fill="currentColor" />
-        <path
-          d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </svg>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"
-          fill="currentColor"
-        />
-      </svg>
-      <span class="thumb"></span>
-    </button>
     <main class="options">
-      <section class="domains">
-        <h1>Blocked websites</h1>
+      <header class="page-head">
+        <svg class="mark" viewBox="0 0 256 256" aria-hidden="true">
+          <rect x="58" y="32" width="56" height="184" rx="28" fill="#c8f031" />
+          <rect
+            x="142"
+            y="112"
+            width="56"
+            height="104"
+            rx="28"
+            fill="#c8f031"
+          />
+        </svg>
+        <h1>Peek</h1>
+        <button
+          type="button"
+          class="theme-toggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Dark mode"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+            <path
+              d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"
+              fill="currentColor"
+            />
+          </svg>
+          <span class="thumb"></span>
+        </button>
+      </header>
+      <section class="domains card">
+        <h2>Blocked websites</h2>
         <p>
           Just type the domains of the websites you want to block. Here are some
           examples (just press the plus sign to add them instantly!):
         </p>
+        <label class="visually-hidden" for="domain-input">Domains</label>
+        <div class="domain-field">
+          <ul class="domain-tags" aria-label="Added domains"></ul>
+          <input
+            id="domain-input"
+            type="text"
+            placeholder="Type a domain and press Enter"
+            autocomplete="off"
+            spellcheck="false"
+            disabled
+          />
+        </div>
         <ul class="domain-suggestions" aria-label="Suggested domains">
           <li>
             <button type="button" data-suggest="youtube.com">
@@ -59,98 +85,124 @@
             </button>
           </li>
         </ul>
-        <label for="domain-input">Domains</label>
-        <div class="domain-field">
-          <ul class="domain-tags" aria-label="Added domains"></ul>
-          <input
-            id="domain-input"
-            type="text"
-            placeholder="Type a domain and press Enter"
-            autocomplete="off"
-            spellcheck="false"
-            disabled
-          />
-        </div>
         <p class="domain-message" role="status"></p>
+        <button
+          type="button"
+          class="advanced-toggle"
+          aria-expanded="false"
+          aria-controls="advanced"
+          hidden
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M19.64 9.64 L22.29 9.91 L22.29 14.09 L19.64 14.36 L19.08 15.73 L20.75 17.80 L17.80 20.75 L15.73 19.08 L14.36 19.64 L14.09 22.29 L9.91 22.29 L9.64 19.64 L8.27 19.08 L6.20 20.75 L3.25 17.80 L4.92 15.73 L4.36 14.36 L1.71 14.09 L1.71 9.91 L4.36 9.64 L4.92 8.27 L3.25 6.20 L6.20 3.25 L8.27 4.92 L9.64 4.36 L9.91 1.71 L14.09 1.71 L14.36 4.36 L15.73 4.92 L17.80 3.25 L20.75 6.20 L19.08 8.27 Z M15.2 12 A3.2 3.2 0 1 0 8.8 12 A3.2 3.2 0 1 0 15.2 12 Z"
+            />
+          </svg>
+          Advanced settings
+        </button>
+        <div id="advanced" class="advanced" hidden>
+          <section class="channels" aria-labelledby="channels-title" hidden>
+            <h3 id="channels-title">Allowed YouTube channels</h3>
+            <p class="hint">
+              Videos from these channels stay open while the rest of YouTube is
+              blocked, and they don't use your time. Open the channel on
+              YouTube, copy the link from the address bar and paste it here, for
+              example
+              <code>https://www.youtube.com/@lagrangebuilds</code>. A link to
+              one of the channel's videos works too.
+            </p>
+            <label class="visually-hidden" for="channel-input">Channels</label>
+            <div class="domain-field allow-field">
+              <ul
+                class="domain-tags allow-tags"
+                aria-label="Allowed channels"
+              ></ul>
+              <input
+                id="channel-input"
+                type="text"
+                placeholder="Paste a channel link and press Enter"
+                autocomplete="off"
+                spellcheck="false"
+                disabled
+              />
+            </div>
+            <p class="domain-message allow-message" role="status"></p>
+            <p class="hint">
+              You can also open the Peek popup while you're watching a video and
+              press <strong>Always allow this channel</strong>.
+            </p>
+          </section>
+          <section class="subreddits" aria-labelledby="subreddits-title" hidden>
+            <h3 id="subreddits-title">Allowed subreddits</h3>
+            <p class="hint">
+              These subreddits stay open while the rest of Reddit is blocked,
+              and they don't use your time. Open the subreddit on Reddit, copy
+              the link from the address bar and paste it here, for example
+              <code>https://www.reddit.com/r/learnprogramming</code>. A link to
+              a post in it, or <code>r/learnprogramming</code>, works too.
+            </p>
+            <label class="visually-hidden" for="subreddit-input"
+              >Subreddits</label
+            >
+            <div class="domain-field allow-field">
+              <ul
+                class="domain-tags allow-tags"
+                aria-label="Allowed subreddits"
+              ></ul>
+              <input
+                id="subreddit-input"
+                type="text"
+                placeholder="Paste a subreddit link and press Enter"
+                autocomplete="off"
+                spellcheck="false"
+                disabled
+              />
+            </div>
+            <p class="domain-message allow-message" role="status"></p>
+            <p class="hint">
+              You can also open the Peek popup while you're in the subreddit and
+              press <strong>Always allow this subreddit</strong>.
+            </p>
+          </section>
+        </div>
       </section>
-      <button
-        type="button"
-        class="advanced-toggle"
-        aria-expanded="false"
-        aria-controls="advanced"
-        hidden
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            fill="currentColor"
-            fill-rule="evenodd"
-            d="M19.64 9.64 L22.29 9.91 L22.29 14.09 L19.64 14.36 L19.08 15.73 L20.75 17.80 L17.80 20.75 L15.73 19.08 L14.36 19.64 L14.09 22.29 L9.91 22.29 L9.64 19.64 L8.27 19.08 L6.20 20.75 L3.25 17.80 L4.92 15.73 L4.36 14.36 L1.71 14.09 L1.71 9.91 L4.36 9.64 L4.92 8.27 L3.25 6.20 L6.20 3.25 L8.27 4.92 L9.64 4.36 L9.91 1.71 L14.09 1.71 L14.36 4.36 L15.73 4.92 L17.80 3.25 L20.75 6.20 L19.08 8.27 Z M15.2 12 A3.2 3.2 0 1 0 8.8 12 A3.2 3.2 0 1 0 15.2 12 Z"
-          />
-        </svg>
-        Advanced settings
-      </button>
-      <div id="advanced" class="advanced" hidden>
-        <section class="channels" aria-labelledby="channels-title" hidden>
-          <h2 id="channels-title">Allowed YouTube channels</h2>
-          <p class="hint">
-            Videos from these channels stay open while the rest of YouTube is
-            blocked, and they don't use your time. Open the channel on YouTube,
-            copy the link from the address bar and paste it here, for example
-            <code>https://www.youtube.com/@lagrangebuilds</code>. A link to one
-            of the channel's videos works too.
-          </p>
-          <label for="channel-input">Channels</label>
-          <div class="domain-field allow-field">
-            <ul
-              class="domain-tags allow-tags"
-              aria-label="Allowed channels"
-            ></ul>
+      <section class="timer-length card" aria-labelledby="timer-length-title">
+        <h2 id="timer-length-title">Time per visit</h2>
+        <p class="hint">
+          How long <strong>Continue</strong> on the block page lets you in. The
+          time only counts down while a blocked site is the tab in front of you.
+        </p>
+        <div class="minutes-dial">
+          <button type="button" data-step="-1" aria-label="One minute less">
+            <span class="bar"></span>
+          </button>
+          <label class="minutes-readout">
             <input
-              id="channel-input"
-              type="text"
-              placeholder="Paste a channel link and press Enter"
-              autocomplete="off"
-              spellcheck="false"
+              id="timer-minutes"
+              type="number"
+              inputmode="numeric"
+              step="1"
+              value="5"
+              aria-label="Minutes per visit"
               disabled
             />
-          </div>
-          <p class="domain-message allow-message" role="status"></p>
-          <p class="hint">
-            You can also open the Peek popup while you're watching a video and
-            press <strong>Always allow this channel</strong>.
-          </p>
-        </section>
-        <section class="subreddits" aria-labelledby="subreddits-title" hidden>
-          <h2 id="subreddits-title">Allowed subreddits</h2>
-          <p class="hint">
-            These subreddits stay open while the rest of Reddit is blocked, and
-            they don't use your time. Open the subreddit on Reddit, copy the
-            link from the address bar and paste it here, for example
-            <code>https://www.reddit.com/r/learnprogramming</code>. A link to a
-            post in it, or <code>r/learnprogramming</code>, works too.
-          </p>
-          <label for="subreddit-input">Subreddits</label>
-          <div class="domain-field allow-field">
-            <ul
-              class="domain-tags allow-tags"
-              aria-label="Allowed subreddits"
-            ></ul>
-            <input
-              id="subreddit-input"
-              type="text"
-              placeholder="Paste a subreddit link and press Enter"
-              autocomplete="off"
-              spellcheck="false"
-              disabled
-            />
-          </div>
-          <p class="domain-message allow-message" role="status"></p>
-          <p class="hint">
-            You can also open the Peek popup while you're in the subreddit and
-            press <strong>Always allow this subreddit</strong>.
-          </p>
-        </section>
-      </div>
+            <span aria-hidden="true">min</span>
+          </label>
+          <button type="button" data-step="1" aria-label="One minute more">
+            <span class="bar"></span>
+          </button>
+        </div>
+        <ul class="minute-presets" aria-label="Common lengths">
+          <li><button type="button" data-minutes="5">5 min</button></li>
+          <li><button type="button" data-minutes="15">15 min</button></li>
+          <li><button type="button" data-minutes="30">30 min</button></li>
+          <li><button type="button" data-minutes="45">45 min</button></li>
+          <li><button type="button" data-minutes="60">60 min</button></li>
+        </ul>
+        <p class="domain-message timer-message" role="status"></p>
+      </section>
     </main>
     <script type="module" src="/src/options.ts"></script>
   </body>

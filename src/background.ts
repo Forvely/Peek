@@ -14,6 +14,7 @@ import { CHANNELS_KEY, isVideoUrl, readChannels } from './shared/channels';
 import { SUBREDDITS_KEY, readSubreddits } from './shared/subreddits';
 import { readTimer, settleTimer } from './shared/site-timer';
 import type { SiteTimer } from './shared/site-timer';
+import { addSavedTabGroup } from './shared/saved-tabs';
 
 let timer: SiteTimer | null = null;
 let work: Promise<unknown> = Promise.resolve();
@@ -114,10 +115,34 @@ async function redirect(tab: chrome.tabs.Tab) {
   }
 }
 
+// When the allowance runs out, the blocked tabs are closed and saved as one group
+// the popup can restore. Windows that would be left empty get a new tab first.
+async function closeAndSave(tabs: chrome.tabs.Tab[]) {
+  // Checked together: each YouTube video may need a channel lookup.
+  const needed = await Promise.all(tabs.map((tab) => needsTimer(tab.url)));
+  const affected = tabs.filter((tab, i) => tab.id !== undefined && needed[i]);
+  if (!affected.length) return;
+  await addSavedTabGroup(
+    affected.map((tab) => ({
+      url: tab.url!,
+      title: tab.title ?? tab.url!,
+      ...(tab.favIconUrl ? { favIconUrl: tab.favIconUrl } : {}),
+    })),
+  );
+  const closing = new Set(affected.map((tab) => tab.id));
+  const windows = new Set(affected.map((tab) => tab.windowId));
+  for (const windowId of windows) {
+    if (tabs.every((tab) => tab.windowId !== windowId || closing.has(tab.id)))
+      await chrome.tabs.create({ windowId, active: true }).catch(() => {});
+  }
+  await chrome.tabs.remove([...closing] as number[]).catch(console.error);
+}
+
 async function reconcile() {
   await loadBlacklist();
   await loadTimer();
   const now = Date.now();
+  const before = timer!.remainingMs;
   timer = settleTimer(timer!, now);
   const [tabs, focusedWindow] = await Promise.all([
     chrome.tabs.query({}),
@@ -137,9 +162,12 @@ async function reconcile() {
   timer.activeSince = timer.activeTabId === null ? null : now;
   await persistTimer();
   if (timer.remainingMs === 0) {
-    await Promise.all(
-      tabs.filter((tab) => isBlacklisted(tab.url)).map(redirect),
-    );
+    // Running out just now closes and saves; otherwise blocked tabs are redirected.
+    if (before > 0) await closeAndSave(tabs);
+    else
+      await Promise.all(
+        tabs.filter((tab) => isBlacklisted(tab.url)).map(redirect),
+      );
   }
   return timer;
 }

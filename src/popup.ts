@@ -18,6 +18,13 @@ import {
   readSubreddits,
   subredditLabel,
 } from './shared/subreddits';
+import {
+  SAVED_TABS_KEY,
+  loadSavedTabs,
+  removeSavedTabGroup,
+  timeAgo,
+} from './shared/saved-tabs';
+import type { SavedTabGroup } from './shared/saved-tabs';
 
 const timeLeft = document.querySelector<HTMLElement>('#time-left');
 const timeNote = document.querySelector<HTMLElement>('#time-note');
@@ -169,3 +176,114 @@ async function showAllowOffer() {
 }
 
 void showAllowOffer().catch(console.error);
+
+// Saved tabs: groups of tabs closed when the timer ran out, newest first.
+const savedToggle =
+  document.querySelector<HTMLButtonElement>('#saved-tabs-toggle');
+const savedPanel = document.querySelector<HTMLElement>('#saved-tabs');
+const savedList = document.querySelector<HTMLUListElement>('#saved-list');
+const savedEmpty = document.querySelector<HTMLElement>('#saved-empty');
+const savedCount = document.querySelector<HTMLElement>('#saved-count');
+
+// A button that stays disabled while its action runs and reports a failure.
+function actionButton(
+  text: string,
+  subject: string,
+  failure: string,
+  action: () => Promise<void>,
+): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.setAttribute('aria-label', `${text} ${subject}`);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      if (status) status.textContent = failure;
+      console.error(error);
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+function renderGroup(group: SavedTabGroup): HTMLLIElement {
+  const item = document.createElement('li');
+  item.className = 'saved-group';
+
+  const info = document.createElement('div');
+  info.className = 'saved-info';
+  const count = group.tabs.length;
+  const label = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
+  const closed = `closed ${timeAgo(group.closedAt)}`;
+  const heading = document.createElement('p');
+  heading.className = 'saved-heading';
+  heading.textContent = `C${closed.slice(1)}`;
+  heading.title = new Date(group.closedAt).toLocaleString();
+
+  const titles = document.createElement('p');
+  titles.className = 'saved-titles';
+  titles.title = group.tabs.map((tab) => tab.title).join('\n');
+  for (const tab of group.tabs.slice(0, 4)) {
+    if (!tab.favIconUrl) continue;
+    const icon = document.createElement('img');
+    icon.src = tab.favIconUrl;
+    icon.alt = '';
+    icon.width = icon.height = 14;
+    icon.addEventListener('error', () => icon.remove());
+    titles.append(icon);
+  }
+  titles.append(`${label} · ${group.tabs.map((tab) => tab.title).join(', ')}`);
+  info.append(heading, titles);
+
+  const restore = actionButton(
+    'Restore',
+    `${label} ${closed}`,
+    'Could not restore the tabs. Try again.',
+    async () => {
+      // Focusing a tab closes the popup, so open them all in the background,
+      // forget the group, and only then switch to the first one.
+      const opened: chrome.tabs.Tab[] = [];
+      for (const tab of group.tabs)
+        opened.push(await chrome.tabs.create({ url: tab.url, active: false }));
+      await removeSavedTabGroup(group.id);
+      if (opened[0]?.id !== undefined)
+        await chrome.tabs.update(opened[0].id, { active: true });
+    },
+  );
+  const remove = actionButton(
+    'Delete',
+    `${label} ${closed}`,
+    'Could not delete. Try again.',
+    () => removeSavedTabGroup(group.id),
+  );
+  remove.className = 'quiet';
+
+  const buttons = document.createElement('div');
+  buttons.className = 'saved-buttons';
+  buttons.append(restore, remove);
+  item.append(info, buttons);
+  return item;
+}
+
+async function showSavedTabs() {
+  if (!savedList || !savedEmpty || !savedCount) return;
+  const groups = await loadSavedTabs();
+  savedCount.textContent = groups.length ? String(groups.length) : '';
+  savedEmpty.hidden = groups.length > 0;
+  savedList.replaceChildren(...groups.map(renderGroup));
+}
+
+savedToggle?.addEventListener('click', () => {
+  if (!savedPanel) return;
+  savedPanel.hidden = !savedPanel.hidden;
+  savedToggle.setAttribute('aria-expanded', String(!savedPanel.hidden));
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[SAVED_TABS_KEY]) void showSavedTabs();
+});
+
+void showSavedTabs().catch(console.error);

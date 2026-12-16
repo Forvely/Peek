@@ -1,4 +1,9 @@
 import './styles.css';
+import {
+  TIMER_MINUTES_KEY,
+  minutesLabel,
+  readTimerMinutes,
+} from './shared/timer-length';
 
 const params = new URLSearchParams(window.location.search);
 const destination = params.get('destination');
@@ -15,11 +20,25 @@ const blockedStatus = document.createElement('p');
 blockedStatus.setAttribute('role', 'status');
 continueButton?.after(blockedStatus);
 
+let timerMinutes = readTimerMinutes(undefined);
+const timerNote = document.querySelector('#timer-note');
+const showTimerMinutes = () => {
+  if (timerNote)
+    timerNote.textContent = `Continue gives you ${minutesLabel(timerMinutes)}. They only count down while a blocked site is the tab in front of you.`;
+};
+chrome.storage.local
+  .get(TIMER_MINUTES_KEY)
+  .then((stored) => {
+    timerMinutes = readTimerMinutes(stored[TIMER_MINUTES_KEY]);
+    showTimerMinutes();
+  })
+  .catch(console.error);
+
 continueButton?.addEventListener('click', async () => {
   if (!destination || continueButton.disabled) return;
   continueButton.disabled = true;
   try {
-    const durationMs = 5 * 60 * 1000;
+    const durationMs = timerMinutes * 60 * 1000;
     const response = await chrome.runtime.sendMessage({
       type: 'start-site-timer',
       durationMs,

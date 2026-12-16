@@ -47,10 +47,13 @@ const { SUBREDDITS_KEY, readSubreddits } = await import(
     ).code,
   ).toString('base64')}`
 );
-const backgroundSource = (await source('src/background.ts')).replace(
-  /^import[\s\S]*?;\s*/gm,
-  '',
+const { SAVED_TABS_KEY, readSavedTabs, timeAgo } = await load(
+  'src/shared/saved-tabs.ts',
 );
+// saved-tabs.ts runs in the same context as the worker, so it sees the fake chrome and clock.
+const backgroundSource =
+  (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
+  (await source('src/background.ts')).replace(/^import[\s\S]*?;\s*/gm, '');
 const { code: backgroundCode } = await transformWithOxc(
   backgroundSource,
   'background.ts',
@@ -79,6 +82,7 @@ async function harness({
     local,
     session,
     redirects: [],
+    created: [],
     overlay: null,
     tabs: tabs ?? [
       {
@@ -133,6 +137,15 @@ async function harness({
         if (!tab) throw new Error('Tab closed');
         Object.assign(tab, update);
         state.redirects.push({ id, ...update });
+      },
+      create: async (props) => {
+        const tab = { id: 100 + state.created.length, active: true, ...props };
+        state.created.push(tab);
+        state.tabs.push(tab);
+        return structuredClone(tab);
+      },
+      remove: async (ids) => {
+        state.tabs = state.tabs.filter((tab) => !ids.includes(tab.id));
       },
       onActivated: event(),
       onUpdated: event(),
@@ -322,25 +335,80 @@ test('switching browser windows, losing focus, and simultaneous messages never d
   assert.equal((await app.poll(2)).remainingMs, 285000);
 });
 
-test('expiry redirects every blocked tab and another Continue starts a fresh allowance', async () => {
+test('expiry closes and saves every blocked tab and another Continue starts a fresh allowance', async () => {
   const app = await harness();
   await app.start(2000);
   app.state.tabs[0].url = 'https://youtube.com/watch?v=test&list=abc';
-  app.state.tabs.push({
-    id: 2,
-    windowId: 1,
-    active: false,
-    url: 'https://reddit.com/r/test/',
-  });
+  app.state.tabs[0].title = 'A video';
+  app.state.tabs.push(
+    { id: 2, windowId: 1, active: false, url: 'https://reddit.com/r/test/' },
+    { id: 3, windowId: 2, active: true, url: 'https://example.com/' },
+  );
   await app.poll();
   app.state.now += 2001;
   assert.equal((await app.poll()).remainingMs, 0);
-  assert.equal(app.state.redirects.length, 2);
-  assert.equal(
-    new URL(app.state.redirects[0].url).searchParams.get('destination'),
-    'https://youtube.com/watch?v=test&list=abc',
+  assert.equal(app.state.redirects.length, 0);
+  // Window 1 only had blocked tabs, so it gets a new tab instead of closing.
+  assert.deepEqual(
+    app.state.tabs.map((tab) => tab.id),
+    [3, 100],
   );
+  assert.equal(app.state.created[0].windowId, 1);
+  const [group, ...rest] = readSavedTabs(app.state.local[SAVED_TABS_KEY]);
+  assert.equal(rest.length, 0);
+  assert.equal(group.closedAt, app.state.now);
+  assert.deepEqual(
+    group.tabs.map((tab) => [tab.url, tab.title]),
+    [
+      ['https://youtube.com/watch?v=test&list=abc', 'A video'],
+      ['https://reddit.com/r/test/', 'https://reddit.com/r/test/'],
+    ],
+  );
+  // Opening a blocked site afterwards is redirected, not saved again.
+  app.state.tabs.push({
+    id: 4,
+    windowId: 2,
+    active: false,
+    url: 'https://reddit.com/',
+  });
+  await app.poll(3);
+  assert.equal(app.state.redirects.length, 1);
+  assert.equal(readSavedTabs(app.state.local[SAVED_TABS_KEY]).length, 1);
   assert.equal((await app.start()).remainingMs, 300000);
+});
+
+test('clearing the timer redirects blocked tabs without saving them', async () => {
+  const app = await harness();
+  await app.start();
+  app.state.tabs[0].url = 'https://youtube.com/';
+  await app.poll();
+  await app.message({ type: 'reset-site-timer' });
+  assert.equal(app.state.redirects.length, 1);
+  assert.equal(app.state.local[SAVED_TABS_KEY], undefined);
+});
+
+test('saved tab groups are validated and time ago reads naturally', () => {
+  assert.deepEqual(readSavedTabs('junk'), []);
+  assert.deepEqual(
+    readSavedTabs([
+      { id: 'a', closedAt: 1, tabs: [{ url: 'https://x.com/', title: '' }] },
+      { id: 'b', closedAt: 2, tabs: [] },
+      { id: 3 },
+    ]),
+    [
+      {
+        id: 'a',
+        closedAt: 1,
+        tabs: [{ url: 'https://x.com/', title: 'https://x.com/' }],
+      },
+    ],
+  );
+  const now = 10 * 86400000;
+  assert.equal(timeAgo(now - 5000, now), 'just now');
+  assert.equal(timeAgo(now - 5 * 60000, now), '5 min ago');
+  assert.equal(timeAgo(now - 3 * 3600000, now), '3 h ago');
+  assert.equal(timeAgo(now - 86400000, now), 'yesterday');
+  assert.equal(timeAgo(now - 4 * 86400000, now), '4 days ago');
 });
 
 test('refresh and worker restart preserve time; browser restart pauses offline time', async () => {
@@ -473,12 +541,39 @@ class Element {
   }
 }
 
+// Turns the bundle's chunk imports into reads from a `chunks` object passed to the VM.
+async function inlineChunks(code) {
+  const chunks = {};
+  const imports = [
+    ...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+)["'];?/g),
+  ];
+  for (const [, , file] of imports)
+    chunks[file] = await import(
+      new URL('../dist/assets/' + file, import.meta.url)
+    );
+  return {
+    chunks,
+    code: code
+      .replace(
+        /import\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+)["'];?/g,
+        (_, names, file) =>
+          `const {${names.replace(/\s+as\s+/g, ':')}} = chunks[${JSON.stringify(file)}];`,
+      )
+      .replace(/import\s*["'][^"']+["'];?/g, ''),
+  };
+}
+
 test('Continue grants a duration without writing storage and handles failure', async () => {
-  const code = (await source('dist/assets/blocked.js')).replace(
-    /import\s*["'][^"']+["'];?/g,
-    '',
+  const { code, chunks } = await inlineChunks(
+    await source('dist/assets/blocked.js'),
   );
-  for (const ok of [true, false]) {
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  for (const [ok, stored, durationMs] of [
+    [true, {}, 300000],
+    [false, {}, 300000],
+    [true, { timerMinutes: 12 }, 720000],
+    [true, { timerMinutes: 9999 }, 7200000],
+  ]) {
     const button = new Element();
     const location = {
       search: '?destination=' + encodeURIComponent('https://youtube.com/'),
@@ -486,6 +581,8 @@ test('Continue grants a duration without writing storage and handles failure', a
     };
     const values = {};
     vm.runInNewContext(code, {
+      chunks,
+      console,
       URLSearchParams,
       window: { location },
       document: {
@@ -496,15 +593,19 @@ test('Continue grants a duration without writing storage and handles failure', a
         runtime: {
           sendMessage: async (message) => {
             assert.equal(location.href, 'blocked.html');
-            assert.equal(message.durationMs, 300000);
+            assert.equal(message.durationMs, durationMs);
             return { ok };
           },
         },
         storage: {
-          local: { set: async (update) => Object.assign(values, update) },
+          local: {
+            get: async () => stored,
+            set: async (update) => Object.assign(values, update),
+          },
         },
       },
     });
+    await flush();
     await button.events.click();
     if (ok) {
       assert.equal(location.href, 'https://youtube.com/');
