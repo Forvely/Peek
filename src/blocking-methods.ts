@@ -4,8 +4,8 @@ import {
   waitSeconds,
 } from './shared/forced-wait';
 
-// Blocking methods card. Forced wait is saved and used by the block page; the
-// other methods are UI only for now.
+// Blocking methods card: makes the controls react, and saves Forced wait. The
+// other methods are saved by their own *-setting.ts files.
 export function mountBlockingMethods(): void {
   const card = document.querySelector<HTMLElement>('.methods');
   if (!card) return;

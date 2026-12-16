@@ -4,11 +4,30 @@ Peek blocks distracting sites and gives you a short allowance that only counts d
 
 ## Blocking and active-site timer
 
-Blacklisted sites redirect to `blocked.html`. Press **Continue to site** to grant the allowance declared by `const durationMs` in `src/blocked.ts` (currently five minutes). A countdown appears in the top left of blacklisted pages, including their subdomains. The allowance is shared across these sites and counts down only while a blacklisted tab is selected in the focused browser window. Switching to another site or application, or closing the tab, pauses it. At zero, blacklisted tabs redirect to the blocked page again.
+Blocked sites redirect to `blocked.html`. Press **Continue to site** to get one visit: five minutes by default, set from 1 to 120 under **Time per visit** on the options page. The time is shared by all blocked sites and counts down only while a blocked tab is selected in the focused browser window. Switching to another site or application, or closing the tab, pauses it.
 
-The overlay fits its visible text, shows `mm:ss` or `hh:mm:ss` as needed, displays only **PAUSED** while paused, and turns the time red below ten seconds. The popup's **Clear timer** button resets the allowance and blocks the sites again.
+A countdown appears in the top left of blocked pages. It shows `mm:ss` or `hh:mm:ss`, says **Paused** while paused, and turns the time red below ten seconds.
 
-The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page preserves the allowance, and time with the browser closed is not charged. The Continue button sends the duration to the worker, which handles timer storage; no absolute deadline is stored.
+At zero, the blocked tabs are closed and saved as a group that the popup's **Saved tabs** can restore. Saving can be turned off, and bare homepages are only saved if you ask for it. The popup's **Clear timer** button ends the visit early and sends blocked tabs to the block page.
+
+Under the timer card's **Advanced settings** you can limit blocking to certain days and hours. Outside them every site opens as usual and no time is used.
+
+The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page keeps the time left, and time with the browser closed is not charged. No absolute deadline is stored.
+
+## Blocking methods
+
+Extra hurdles, set on the options page. All are off by default and they stack.
+
+| Method           | What it does                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Forced wait      | Continue unlocks after a countdown that can grow with each use that day                     |
+| Typed commitment | You type a set sentence, or a reason of your own, before Continue unlocks                   |
+| Daily pass cap   | 1 to 10 visits per site per day                                                             |
+| Cooldown         | After a visit ends, no new visit for 5 to 480 minutes                                       |
+| Lock-in session  | You pick the visit's length, and it can't be cleared or replaced                            |
+| Locked settings  | The options page is locked while a visit has time left, or always, with a wait to unlock it |
+
+The background worker enforces the pass cap, cooldown and lock-in. Forced wait and typed commitment are enforced by the block page. None of them stop you from disabling the extension in `chrome://extensions`.
 
 ## Blocked sites and site access
 
@@ -70,20 +89,20 @@ npm run check
 ```text
 public/manifest.json           Base manifest; Vite adds host access for the default sites
 public/icons/                 Toolbar and store icons
-src/background.ts             Blocking, timer, overlay registration, toolbar icon state
-src/blocked.ts                Continue button and starting allowance
+src/background.ts             Blocking, timer, tab saving, overlay registration
+src/blocked.ts                Block page: Continue and its hurdles
 src/site-timer-overlay.ts     Countdown overlay content script
-src/shared/blacklist.ts       Blocked domains, site patterns, channel and subreddit matching
-src/shared/channels.ts        YouTube channel list and input parsing
-src/shared/subreddits.ts      Subreddit list and input parsing
-src/shared/site-timer.ts      Timer state and elapsed-time calculation
-src/popup.ts                  Time left and the allow-this-page card
+src/shared/                   One module per setting, plus URL matching and timer math
+src/popup.ts                  Time left, allow-this-page card, saved tabs
 src/options.ts                Options page entry and theme toggle
+src/*-setting.ts              One file per options page control
+src/blocking-methods.ts       Behaviour of the blocking method controls
 src/domain-tags.ts            Blocked domains field and site access requests
 src/advanced-settings.ts      Advanced settings panel
 src/allow-list.ts             Shared tag field for the allow lists
 src/styles.css                Shared styles
 popup.html / options.html / blocked.html   Extension pages
+docs/                         Feature ideas
 identity/                     Logo, icon sources, palette, and identity guide
 scripts/site-timer.test.mjs   Automated tests
 scripts/verify-build.mjs      Built extension checks
@@ -93,7 +112,7 @@ dist/                         Generated extension; load this in Chrome
 
 ## Permissions and release
 
-Keep the versions in `public/manifest.json` and `package.json` aligned. The extension uses the `storage`, `tabs`, and `scripting` permissions. Site access is granted for the default sites at install and requested per domain afterwards through `optional_host_permissions`. Never place secrets in extension code: all bundled files are accessible to users.
+Keep the versions in `public/manifest.json` and `package.json` aligned. The extension uses the `storage`, `tabs`, `scripting`, and `alarms` permissions. Site access is granted for the default sites at install and requested per domain afterwards through `optional_host_permissions`. Never place secrets in extension code: all bundled files are accessible to users.
 
 Icons live in `public/icons/` (sources and the identity guide in `identity/`). For a Chrome Web Store release, prepare the store listing and required disclosures. Run `npm run check`, then ZIP the **contents** of `dist` with `manifest.json` at the archive root. Nothing publishes automatically.
 

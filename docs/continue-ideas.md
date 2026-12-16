@@ -1,21 +1,21 @@
 # Replacing the one-click "Continue" — feature ideas
 
-Goal: Peek is for people who want a **hard lock**. Today, when a blocked site's timer runs out, the redirect page has a "Continue" button that undoes the block in one click. These are the options we brainstormed. Tick the ones to build.
+Goal: Peek is for people who want a **hard lock**. When these were brainstormed, the block page's "Continue" button undid the block in one click. Ticked options are built.
 
 ## Friction on Continue (soft options)
 
-- [ ] **Forced wait** — the Continue button appears only after a countdown (e.g. 10–30 s), maybe longer each time it's used.
-- [ ] **Typed commitment** — the user must type a sentence ("I choose to keep browsing <site>") or a reason before Continue unlocks.
-- [ ] **Limited pass** — Continue grants only a short extra window (e.g. 5 min), then the block comes back.
-- [ ] **Daily pass cap** — at most 2–3 passes per site per day; after that, no Continue.
-- [ ] **Cooldown** — after a pass is used, that site can't be unlocked again for a set time (e.g. 1 hour).
+- [x] **Forced wait** — the Continue button appears only after a countdown (e.g. 10–30 s), maybe longer each time it's used.
+- [x] **Typed commitment** — the user must type a sentence ("I choose to keep browsing <site>") or a reason before Continue unlocks.
+- [x] **Limited pass** — Continue grants only a short extra window (e.g. 5 min), then the block comes back.
+- [x] **Daily pass cap** — at most 2–3 passes per site per day; after that, no Continue.
+- [x] **Cooldown** — after a pass is used, that site can't be unlocked again for a set time (e.g. 1 hour). (Built as one cooldown for all blocked sites.)
 
 ## Hard lock options
 
 - [ ] **Strict mode** — no Continue button at all; the site stays blocked until the timer or schedule ends (or until tomorrow).
-- [ ] **Lock-in session** — pick a length up front (2 h, until tomorrow morning, …). Once started it can't be shortened or cancelled.
+- [x] **Lock-in session** — pick a length up front (2 h, until tomorrow morning, …). Once started it can't be shortened or cancelled. (Built with lengths of 1 to 30 minutes.)
 - [ ] **Scheduled unlock only** — sites can be reached only in allowed windows; outside them, no way in.
-- [ ] **Locked settings during a lock** — the options page is read-only while a lock is active, so blocks can't be removed or timers lengthened.
+- [x] **Locked settings during a lock** — the options page is read-only while a lock is active, so blocks can't be removed or timers lengthened.
 
 ## Stopping the obvious workarounds
 
