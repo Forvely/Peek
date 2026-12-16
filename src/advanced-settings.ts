@@ -47,16 +47,8 @@ async function parseSubreddit(text: string): Promise<Subreddit | string> {
   return 'Paste a subreddit link, like https://www.reddit.com/r/learnprogramming.';
 }
 
-// Advanced settings holds one allow list per blocked site. Each list shows only while
-// its site is blocked, and the button hides when no list applies.
-export async function mountAdvancedSettings(): Promise<void> {
-  const toggle = document.querySelector<HTMLButtonElement>('.advanced-toggle');
-  const panel = document.querySelector<HTMLElement>('#advanced');
-  const channels = document.querySelector<HTMLElement>('.channels');
-  const subreddits = document.querySelector<HTMLElement>('.subreddits');
-  if (!toggle || !panel || !channels || !subreddits)
-    throw new Error('Advanced settings controls are missing.');
-
+// An "Advanced settings" button that shows and hides the panel it controls.
+export function mountDisclosure(toggle: HTMLButtonElement, panel: HTMLElement) {
   const setOpen = (open: boolean) => {
     toggle.setAttribute('aria-expanded', String(open));
     panel.hidden = !open;
@@ -64,6 +56,22 @@ export async function mountAdvancedSettings(): Promise<void> {
   toggle.addEventListener('click', () =>
     setOpen(toggle.getAttribute('aria-expanded') !== 'true'),
   );
+  return setOpen;
+}
+
+// Advanced settings holds one allow list per blocked site, each shown only while
+// its site is blocked, and the saved-tabs switches, which are always there.
+export async function mountAdvancedSettings(): Promise<void> {
+  const toggle = document.querySelector<HTMLButtonElement>(
+    '.advanced-toggle[aria-controls="advanced"]',
+  );
+  const panel = document.querySelector<HTMLElement>('#advanced');
+  const channels = document.querySelector<HTMLElement>('.channels');
+  const subreddits = document.querySelector<HTMLElement>('.subreddits');
+  if (!toggle || !panel || !channels || !subreddits)
+    throw new Error('Advanced settings controls are missing.');
+
+  mountDisclosure(toggle, panel);
 
   const sections: [HTMLElement, string][] = [
     [channels, 'https://www.youtube.com/'],
@@ -71,13 +79,8 @@ export async function mountAdvancedSettings(): Promise<void> {
   ];
   const showFor = (domains: unknown) => {
     setBlacklist(readBlacklist(domains));
-    let any = false;
-    for (const [section, site] of sections) {
+    for (const [section, site] of sections)
       section.hidden = !isBlacklisted(site);
-      any ||= !section.hidden;
-    }
-    toggle.hidden = !any;
-    if (!any) setOpen(false);
   };
 
   // The Domains field saves straight to storage; follow it so lists appear or hide live.

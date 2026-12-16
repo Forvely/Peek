@@ -3,7 +3,7 @@
   "name": "Peek",
   "description": "Blocks distracting sites and gives you a short allowance that only counts down while you are looking.",
   "version": "0.1.0",
-  "permissions": ["storage", "tabs", "scripting"],
+  "permissions": ["storage", "tabs", "scripting", "alarms"],
   "optional_host_permissions": ["*://*/*"],
   "icons": {
     "16": "icons/toolbar-running-16.png",

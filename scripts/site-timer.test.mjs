@@ -14,6 +14,9 @@ async function load(path) {
   );
 }
 const { readTimer, settleTimer } = await load('src/shared/site-timer.ts');
+const { SCHEDULE_KEY, readSchedule, isBlockingTime } = await load(
+  'src/shared/schedule.ts',
+);
 const {
   BLACKLIST_KEY,
   DEFAULT_BLACKLIST,
@@ -47,9 +50,8 @@ const { SUBREDDITS_KEY, readSubreddits } = await import(
     ).code,
   ).toString('base64')}`
 );
-const { SAVED_TABS_KEY, readSavedTabs, timeAgo } = await load(
-  'src/shared/saved-tabs.ts',
-);
+const { SAVED_TABS_KEY, readSaveTabSettings, readSavedTabs, timeAgo } =
+  await load('src/shared/saved-tabs.ts');
 // saved-tabs.ts runs in the same context as the worker, so it sees the fake chrome and clock.
 const backgroundSource =
   (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
@@ -158,11 +160,17 @@ async function harness({
       }),
       onFocusChanged: event(),
     },
+    alarms: { create() {}, onAlarm: event() },
   };
   vm.runInNewContext(backgroundCode, {
     chrome,
     URL,
-    Date: { now: () => state.now },
+    Date: class extends Date {
+      constructor() {
+        super(state.now);
+      }
+      static now = () => state.now;
+    },
     console: { error() {} },
     readTimer,
     settleTimer,
@@ -179,6 +187,9 @@ async function harness({
     SUBREDDITS_KEY,
     readSubreddits,
     setAllowedSubreddits() {},
+    SCHEDULE_KEY,
+    readSchedule,
+    isBlockingTime,
     getChannel: async () => ({ handle: 'test', name: 'Test' }),
     // Stubbed so tests never reach YouTube; the real lookup is in blacklist.ts.
     isWhitelisted: async (url) => whitelisted.includes(url),
@@ -343,6 +354,9 @@ test('expiry closes and saves every blocked tab and another Continue starts a fr
   app.state.tabs.push(
     { id: 2, windowId: 1, active: false, url: 'https://reddit.com/r/test/' },
     { id: 3, windowId: 2, active: true, url: 'https://example.com/' },
+    // Bare homepages are closed but not saved.
+    { id: 5, windowId: 1, active: false, url: 'https://www.youtube.com/' },
+    { id: 6, windowId: 1, active: false, url: 'https://reddit.com/?feed=home' },
   );
   await app.poll();
   app.state.now += 2001;
@@ -377,6 +391,65 @@ test('expiry closes and saves every blocked tab and another Continue starts a fr
   assert.equal((await app.start()).remainingMs, 300000);
 });
 
+test('running out with only homepages open closes them and saves nothing', async () => {
+  const app = await harness();
+  await app.start(2000);
+  app.state.tabs[0].url = 'https://www.youtube.com/';
+  app.state.tabs.push({
+    id: 3,
+    windowId: 2,
+    active: true,
+    url: 'https://example.com/',
+  });
+  await app.poll();
+  app.state.now += 2001;
+  await app.poll(3);
+  assert.deepEqual(
+    app.state.tabs.map((tab) => tab.id),
+    [3, 100],
+  );
+  assert.equal(app.state.local[SAVED_TABS_KEY], undefined);
+});
+
+async function runOut(local) {
+  const app = await harness({ local });
+  await app.start(2000);
+  app.state.tabs[0].url = 'https://www.youtube.com/watch?v=x';
+  app.state.tabs.push(
+    { id: 2, windowId: 1, active: false, url: 'https://www.reddit.com/' },
+    { id: 3, windowId: 2, active: true, url: 'https://example.com/' },
+  );
+  await app.poll();
+  app.state.now += 2001;
+  await app.poll(3);
+  return app;
+}
+
+test('with saving turned off, blocked tabs still close but nothing is saved', async () => {
+  const app = await runOut({ saveTabs: false, saveHomepages: true });
+  assert.deepEqual(
+    app.state.tabs.map((tab) => tab.id),
+    [3, 100],
+  );
+  assert.equal(app.state.local[SAVED_TABS_KEY], undefined);
+});
+
+test('with homepages turned on, bare homepages are saved too', async () => {
+  const app = await runOut({ saveHomepages: true });
+  const [group] = readSavedTabs(app.state.local[SAVED_TABS_KEY]);
+  assert.deepEqual(
+    group.tabs.map((tab) => tab.url),
+    ['https://www.youtube.com/watch?v=x', 'https://www.reddit.com/'],
+  );
+});
+
+test('saving defaults to on, homepages to off', () => {
+  assert.deepEqual(readSaveTabSettings({}), {
+    saveTabs: true,
+    saveHomepages: false,
+  });
+});
+
 test('clearing the timer redirects blocked tabs without saving them', async () => {
   const app = await harness();
   await app.start();
@@ -385,6 +458,21 @@ test('clearing the timer redirects blocked tabs without saving them', async () =
   await app.message({ type: 'reset-site-timer' });
   assert.equal(app.state.redirects.length, 1);
   assert.equal(app.state.local[SAVED_TABS_KEY], undefined);
+});
+
+test('outside the schedule blocked sites open and the timer does not run', async () => {
+  const app = await harness({
+    local: { [SCHEDULE_KEY]: { days: [] } },
+  });
+  await app.start();
+  app.state.tabs[0].url = 'https://youtube.com/';
+  await app.poll();
+  app.state.now += 30000;
+  await app.poll();
+  assert.equal(app.state.redirects.length, 0);
+  assert.equal(app.state.local.siteTimer.remainingMs, 300000);
+  await app.message({ type: 'reset-site-timer' });
+  assert.equal(app.state.redirects.length, 0);
 });
 
 test('saved tab groups are validated and time ago reads naturally', () => {
@@ -724,4 +812,42 @@ test('allowed subreddits match on the URL alone, on every Reddit host', async ()
   } finally {
     setAllowedSubreddits([]);
   }
+});
+
+test('blocking follows the saved days and hours', () => {
+  // 2026-12-14 is a Monday.
+  const at = (day, time) => new Date(`2026-12-${14 + day}T${time}:00`);
+  const always = readSchedule(undefined);
+  assert.equal(isBlockingTime(always, at(6, '03:00')), true);
+
+  const work = readSchedule({
+    days: [1, 2, 3, 4, 5, 9, 'x'],
+    ranges: [
+      { start: '09:00', end: '17:00' },
+      { start: '19:00', end: '20:00' },
+      { start: '10:00', end: '10:00' },
+      { start: '25:00', end: '26:00' },
+    ],
+  });
+  assert.deepEqual(work.days, [1, 2, 3, 4, 5]);
+  assert.equal(work.ranges.length, 2);
+  assert.equal(isBlockingTime(work, at(0, '08:59')), false);
+  assert.equal(isBlockingTime(work, at(0, '09:00')), true);
+  assert.equal(isBlockingTime(work, at(0, '16:59')), true);
+  assert.equal(isBlockingTime(work, at(0, '17:00')), false);
+  assert.equal(isBlockingTime(work, at(0, '19:30')), true);
+  assert.equal(isBlockingTime(work, at(5, '10:00')), false); // Saturday
+
+  const night = readSchedule({
+    days: [1],
+    ranges: [{ start: '22:00', end: '02:00' }],
+  });
+  assert.equal(isBlockingTime(night, at(0, '23:00')), true);
+  assert.equal(isBlockingTime(night, at(0, '01:00')), true);
+  assert.equal(isBlockingTime(night, at(0, '12:00')), false);
+
+  assert.equal(
+    isBlockingTime(readSchedule({ days: [] }), at(0, '12:00')),
+    false,
+  );
 });

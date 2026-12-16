@@ -14,22 +14,30 @@ import { CHANNELS_KEY, isVideoUrl, readChannels } from './shared/channels';
 import { SUBREDDITS_KEY, readSubreddits } from './shared/subreddits';
 import { readTimer, settleTimer } from './shared/site-timer';
 import type { SiteTimer } from './shared/site-timer';
-import { addSavedTabGroup } from './shared/saved-tabs';
+import {
+  SAVE_HOMEPAGES_KEY,
+  SAVE_TABS_KEY,
+  addSavedTabGroup,
+  readSaveTabSettings,
+} from './shared/saved-tabs';
+import { SCHEDULE_KEY, isBlockingTime, readSchedule } from './shared/schedule';
 
 let timer: SiteTimer | null = null;
+let schedule = readSchedule(undefined);
 let work: Promise<unknown> = Promise.resolve();
 
 // Cached copy of the stored blacklist; cleared whenever the options page saves a new one.
 let blacklistLoad: Promise<void> | null = null;
 function loadBlacklist(): Promise<void> {
   blacklistLoad ??= chrome.storage.local
-    .get([BLACKLIST_KEY, CHANNELS_KEY, SUBREDDITS_KEY])
+    .get([BLACKLIST_KEY, CHANNELS_KEY, SUBREDDITS_KEY, SCHEDULE_KEY])
     .then((values) => {
       setBlacklist(readBlacklist(values[BLACKLIST_KEY]));
       setWhitelist(readChannels(values[CHANNELS_KEY]).map((c) => c.handle));
       setAllowedSubreddits(
         readSubreddits(values[SUBREDDITS_KEY]).map((sub) => sub.name),
       );
+      schedule = readSchedule(values[SCHEDULE_KEY]);
     })
     .catch((error: unknown) => {
       blacklistLoad = null;
@@ -94,8 +102,13 @@ async function persistTimer() {
   });
 }
 
+// Outside the schedule nothing is blocked and the timer does not count down.
 async function needsTimer(url: string | undefined): Promise<boolean> {
-  return isBlacklisted(url) && !(await isWhitelisted(url));
+  return (
+    isBlockingTime(schedule, new Date()) &&
+    isBlacklisted(url) &&
+    !(await isWhitelisted(url))
+  );
 }
 
 async function redirect(tab: chrome.tabs.Tab) {
@@ -115,20 +128,36 @@ async function redirect(tab: chrome.tabs.Tab) {
   }
 }
 
-// When the allowance runs out, the blocked tabs are closed and saved as one group
-// the popup can restore. Windows that would be left empty get a new tab first.
+function isHomepage(url: string | undefined) {
+  try {
+    return new URL(url!).pathname === '/';
+  } catch {
+    return false;
+  }
+}
+
+// When the allowance runs out, the blocked tabs are closed and (unless turned off)
+// saved as one group the popup can restore. Windows that would be left empty get a new tab first.
 async function closeAndSave(tabs: chrome.tabs.Tab[]) {
   // Checked together: each YouTube video may need a channel lookup.
   const needed = await Promise.all(tabs.map((tab) => needsTimer(tab.url)));
   const affected = tabs.filter((tab, i) => tab.id !== undefined && needed[i]);
   if (!affected.length) return;
-  await addSavedTabGroup(
-    affected.map((tab) => ({
-      url: tab.url!,
-      title: tab.title ?? tab.url!,
-      ...(tab.favIconUrl ? { favIconUrl: tab.favIconUrl } : {}),
-    })),
+  // Saving can be turned off on the options page. A site's bare homepage
+  // (no video, post or other page open) is only saved when asked for.
+  const settings = readSaveTabSettings(
+    await chrome.storage.local.get([SAVE_TABS_KEY, SAVE_HOMEPAGES_KEY]),
   );
+  const toSave = settings.saveTabs
+    ? affected
+        .filter((tab) => settings.saveHomepages || !isHomepage(tab.url))
+        .map((tab) => ({
+          url: tab.url!,
+          title: tab.title ?? tab.url!,
+          ...(tab.favIconUrl ? { favIconUrl: tab.favIconUrl } : {}),
+        }))
+    : [];
+  if (toSave.length) await addSavedTabGroup(toSave);
   const closing = new Set(affected.map((tab) => tab.id));
   const windows = new Set(affected.map((tab) => tab.windowId));
   for (const windowId of windows) {
@@ -184,12 +213,16 @@ chrome.tabs.onUpdated.addListener((_id, changes) => {
 });
 chrome.tabs.onRemoved.addListener(updateTimer);
 chrome.windows.onFocusChanged.addListener(updateTimer);
+// Recheck each minute so blocking starts and stops on schedule without a tab event.
+chrome.alarms.create('schedule', { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener(updateTimer);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (
     area !== 'local' ||
     (!changes[BLACKLIST_KEY] &&
       !changes[CHANNELS_KEY] &&
-      !changes[SUBREDDITS_KEY])
+      !changes[SUBREDDITS_KEY] &&
+      !changes[SCHEDULE_KEY])
   )
     return;
   blacklistLoad = null;

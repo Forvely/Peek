@@ -47,10 +47,7 @@
       </header>
       <section class="domains card">
         <h2>Blocked websites</h2>
-        <p>
-          Just type the domains of the websites you want to block. Here are some
-          examples (just press the plus sign to add them instantly!):
-        </p>
+        <p>Just type the domains of the websites you want to block.</p>
         <label class="visually-hidden" for="domain-input">Domains</label>
         <div class="domain-field">
           <ul class="domain-tags" aria-label="Added domains"></ul>
@@ -91,7 +88,6 @@
           class="advanced-toggle"
           aria-expanded="false"
           aria-controls="advanced"
-          hidden
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -110,8 +106,12 @@
               blocked, and they don't use your time. Open the channel on
               YouTube, copy the link from the address bar and paste it here, for
               example
-              <code>https://www.youtube.com/@lagrangebuilds</code>. A link to
-              one of the channel's videos works too.
+              <a
+                href="https://www.youtube.com/@lagrangebuilds"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><code>https://www.youtube.com/@lagrangebuilds</code></a
+              >. A link to one of the channel's videos works too.
             </p>
             <label class="visually-hidden" for="channel-input">Channels</label>
             <div class="domain-field allow-field">
@@ -166,6 +166,58 @@
               press <strong>Always allow this subreddit</strong>.
             </p>
           </section>
+          <section class="save-settings" aria-labelledby="save-title">
+            <h3 id="save-title">Saved tabs</h3>
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="save-tabs-label">
+                  Save tabs when time runs out
+                </p>
+                <p class="hint" id="save-tabs-hint">
+                  Blocked tabs close when your time is up. Peek keeps them under
+                  <strong>Saved tabs</strong> in the popup so you can reopen
+                  them later.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                id="save-tabs"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="save-tabs-label"
+                aria-describedby="save-tabs-hint"
+                disabled
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="save-homepages-label">
+                  Also save tabs on a site's front page
+                </p>
+                <p class="hint" id="save-homepages-hint">
+                  For example, a tab on just <code>youtube.com</code> or
+                  <code>reddit.com</code>, with no video or post open. When this
+                  is off, those tabs still close but aren't saved. Tabs with a
+                  video, post or any other page open are always saved.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                id="save-homepages"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="save-homepages-label"
+                aria-describedby="save-homepages-hint"
+                disabled
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+          </section>
         </div>
       </section>
       <section class="timer-length card" aria-labelledby="timer-length-title">
@@ -202,6 +254,80 @@
           <li><button type="button" data-minutes="60">60 min</button></li>
         </ul>
         <p class="domain-message timer-message" role="status"></p>
+        <button
+          type="button"
+          class="advanced-toggle"
+          aria-expanded="false"
+          aria-controls="timer-advanced"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M19.64 9.64 L22.29 9.91 L22.29 14.09 L19.64 14.36 L19.08 15.73 L20.75 17.80 L17.80 20.75 L15.73 19.08 L14.36 19.64 L14.09 22.29 L9.91 22.29 L9.64 19.64 L8.27 19.08 L6.20 20.75 L3.25 17.80 L4.92 15.73 L4.36 14.36 L1.71 14.09 L1.71 9.91 L4.36 9.64 L4.92 8.27 L3.25 6.20 L6.20 3.25 L8.27 4.92 L9.64 4.36 L9.91 1.71 L14.09 1.71 L14.36 4.36 L15.73 4.92 L17.80 3.25 L20.75 6.20 L19.08 8.27 Z M15.2 12 A3.2 3.2 0 1 0 8.8 12 A3.2 3.2 0 1 0 15.2 12 Z"
+            />
+          </svg>
+          Advanced settings
+        </button>
+        <div id="timer-advanced" class="advanced" hidden>
+          <section aria-labelledby="days-title">
+            <h3 id="days-title">Days</h3>
+            <p class="hint">Peek blocks sites only on the days you pick.</p>
+            <ul class="minute-presets schedule-days" aria-label="Blocking days">
+              <li>
+                <button type="button" data-day="1" aria-label="Monday">
+                  Mon
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="2" aria-label="Tuesday">
+                  Tue
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="3" aria-label="Wednesday">
+                  Wed
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="4" aria-label="Thursday">
+                  Thu
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="5" aria-label="Friday">
+                  Fri
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="6" aria-label="Saturday">
+                  Sat
+                </button>
+              </li>
+              <li>
+                <button type="button" data-day="0" aria-label="Sunday">
+                  Sun
+                </button>
+              </li>
+            </ul>
+          </section>
+          <section aria-labelledby="hours-title">
+            <h3 id="hours-title">Hours</h3>
+            <p class="hint">
+              Peek blocks sites only during these hours. Outside them every site
+              opens as usual. With no hours added, it blocks all day.
+            </p>
+            <ul class="schedule-ranges" aria-label="Blocking hours"></ul>
+            <ul class="domain-suggestions">
+              <li>
+                <button type="button" class="add-range">
+                  <span>Add hours</span>
+                </button>
+              </li>
+            </ul>
+            <p class="domain-message schedule-message" role="status"></p>
+          </section>
+        </div>
       </section>
     </main>
     <script type="module" src="/src/options.ts"></script>

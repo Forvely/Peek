@@ -684,3 +684,134 @@ button:hover {
   margin-bottom: 14px;
   font-size: 14px;
 }
+
+/* Timer advanced settings: blocking hours, one pill per range. */
+.schedule-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.schedule-ranges:empty {
+  display: none;
+}
+.schedule-ranges li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  background: light-dark(#eef5d0, #283218);
+  color: light-dark(#3b4a00, #ddf58a);
+  font-size: 14px;
+}
+.schedule-ranges input {
+  width: auto;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.schedule-ranges input:hover {
+  background: light-dark(#e2edb8, #313d1d);
+}
+/* Same drawn × as the domain tags. */
+.schedule-ranges button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.schedule-ranges button::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size:
+    10px 2px,
+    2px 10px;
+  transform: rotate(45deg);
+}
+.schedule-ranges button:hover {
+  background: light-dark(#dde9b0, #333c22);
+}
+.schedule-days {
+  margin-bottom: 14px;
+}
+
+/* Saved-tabs switches in the Domains advanced settings. */
+.advanced section.save-settings:not(:first-child) {
+  margin-top: 8px;
+  padding-top: 24px;
+  border-top: 1px solid light-dark(#d6dec0, #333c22);
+}
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.switch-row + .switch-row {
+  margin-top: 6px;
+}
+.switch-label {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: inherit;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0;
+  border-radius: 999px;
+  background: light-dark(#d6dec0, #333c22);
+}
+.switch:hover {
+  background: light-dark(#c9d3ae, #3d4729);
+}
+.switch[aria-checked='true'] {
+  background: #c8f031;
+}
+.switch[aria-checked='true']:hover {
+  background: #b5de1e;
+}
+.switch .thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.2s ease;
+}
+.switch[aria-checked='true'] .thumb {
+  transform: translateX(20px);
+}
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch .thumb {
+    transition: none;
+  }
+}

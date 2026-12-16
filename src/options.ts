@@ -2,6 +2,8 @@ import './styles.css';
 import { mountDomainTags } from './domain-tags';
 import { mountAdvancedSettings } from './advanced-settings';
 import { mountTimerLength } from './timer-length-setting';
+import { mountSchedule } from './schedule-setting';
+import { mountSaveTabSettings } from './save-tabs-setting';
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'theme';
@@ -59,4 +61,6 @@ systemDark.addEventListener('change', () => {
 void initTheme();
 void mountDomainTags();
 void mountTimerLength();
+void mountSchedule();
 void mountAdvancedSettings();
+void mountSaveTabSettings();

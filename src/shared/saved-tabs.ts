@@ -1,6 +1,25 @@
 // Tabs closed when the site timer ran out, one group per time it ran out.
 export const SAVED_TABS_KEY = 'savedTabs';
 
+// Options-page switches. Saving is on by default; bare homepages
+// (youtube.com, reddit.com) are left out unless asked for.
+export const SAVE_TABS_KEY = 'saveTabs';
+export const SAVE_HOMEPAGES_KEY = 'saveHomepages';
+
+export interface SaveTabSettings {
+  saveTabs: boolean;
+  saveHomepages: boolean;
+}
+
+export function readSaveTabSettings(
+  values: Record<string, unknown>,
+): SaveTabSettings {
+  return {
+    saveTabs: values[SAVE_TABS_KEY] !== false,
+    saveHomepages: values[SAVE_HOMEPAGES_KEY] === true,
+  };
+}
+
 export interface SavedTab {
   url: string;
   title: string;
