@@ -1,0 +1,11 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "isolated": false,
+    "launchOptions": {
+      "channel": "msedge",
+      "ignoreDefaultArgs": ["--disable-extensions"],
+      "args": ["--load-extension=D:/Chrome-extension/dist"]
+    }
+  }
+}

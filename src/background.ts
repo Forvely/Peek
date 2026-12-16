@@ -16,31 +16,6 @@ import { readTimer, settleTimer } from './shared/site-timer';
 import type { SiteTimer } from './shared/site-timer';
 
 let timer: SiteTimer | null = null;
-let shownIcon = '';
-
-// The toolbar icon is the logo in the timer's current state.
-function showIconState(state: SiteTimer) {
-  const name =
-    state.remainingMs === 0
-      ? 'empty'
-      : state.activeTabId === null
-        ? 'paused'
-        : state.remainingMs <= 10000
-          ? 'low'
-          : 'running';
-  if (name === shownIcon || !chrome.action?.setIcon) return;
-  shownIcon = name;
-  chrome.action
-    .setIcon({
-      path: {
-        16: `icons/toolbar-${name}-16.png`,
-        32: `icons/toolbar-${name}-32.png`,
-      },
-    })
-    .catch(() => {
-      shownIcon = '';
-    });
-}
 let work: Promise<unknown> = Promise.resolve();
 
 // Cached copy of the stored blacklist; cleared whenever the options page saves a new one.
@@ -161,7 +136,6 @@ async function reconcile() {
   timer.activeTabId = timer.remainingMs > 0 ? (active?.id ?? null) : null;
   timer.activeSince = timer.activeTabId === null ? null : now;
   await persistTimer();
-  showIconState(timer);
   if (timer.remainingMs === 0) {
     await Promise.all(
       tabs.filter((tab) => isBlacklisted(tab.url)).map(redirect),
