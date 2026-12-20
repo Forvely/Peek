@@ -35,11 +35,20 @@ for (const icon of [
   ]),
 ])
   await verifyAsset(icon);
-// The background worker registers this overlay at runtime, so it is not in the manifest.
-for (const script of ['assets/siteTimerOverlay.js']) {
+// The background worker registers these at runtime, so they are not in the manifest.
+// Content scripts can't use import, so each must build to one self-contained file.
+for (const script of [
+  'assets/siteTimerOverlay.js',
+  'assets/youtubeCleanup.js',
+]) {
   await verifyAsset(script);
   const code = await readFile(resolve(root, script), 'utf8');
   new (await import('node:vm')).Script(code);
+  // They share one global scope on the page, so none may leave names in it.
+  assert.ok(
+    /^\(\(\)\s*=>\s*\{/.test(code) && /\}\)\(\);?\s*$/.test(code),
+    `${script} must be wrapped in its own function scope`,
+  );
 }
 assert.ok(manifest.host_permissions?.length, 'Default sites need host access');
 for (const page of [

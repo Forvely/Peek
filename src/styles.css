@@ -763,6 +763,16 @@ button:hover {
   padding-top: 24px;
   border-top: 1px solid light-dark(#d6dec0, #333c22);
 }
+/* YouTube cleanup switches: one inset group under the allowed channels. */
+.yt-cleanup {
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  border-radius: 10px;
+  background: light-dark(#f1f5e1, #1e2515);
+}
+.yt-cleanup .switch-row .hint {
+  margin-bottom: 8px;
+}
 .switch-row {
   display: flex;
   align-items: flex-start;

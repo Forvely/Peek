@@ -133,6 +133,77 @@
               You can also open the Peek popup while you're watching a video and
               press <strong>Always allow this channel</strong>.
             </p>
+            <div
+              class="yt-cleanup"
+              role="group"
+              aria-labelledby="yt-cleanup-title"
+            >
+              <p class="config-label" id="yt-cleanup-title">Hide on YouTube</p>
+              <div class="switch-row">
+                <div>
+                  <p class="switch-label" id="yt-shorts-label">Hide Shorts</p>
+                  <p class="hint" id="yt-shorts-hint">
+                    Removes Shorts from feeds, search, the menu and channel
+                    pages. Shorts links open in the normal player.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  data-key="ytHideShorts"
+                  aria-checked="false"
+                  aria-labelledby="yt-shorts-label"
+                  aria-describedby="yt-shorts-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <p class="switch-label" id="yt-home-label">Hide home feed</p>
+                  <p class="hint" id="yt-home-hint">
+                    The YouTube front page shows no recommended videos.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  data-key="ytHideHomeFeed"
+                  aria-checked="false"
+                  aria-labelledby="yt-home-label"
+                  aria-describedby="yt-home-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <p class="switch-label" id="yt-sidebar-label">
+                    Hide video sidebar
+                  </p>
+                  <p class="hint" id="yt-sidebar-hint">
+                    No suggested videos next to or under the video you're
+                    watching. Playlists and live chat stay.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  data-key="ytHideSidebar"
+                  aria-checked="false"
+                  aria-labelledby="yt-sidebar-label"
+                  aria-describedby="yt-sidebar-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
+            </div>
           </section>
           <section class="subreddits" aria-labelledby="subreddits-title" hidden>
             <h3 id="subreddits-title">Allowed subreddits</h3>
@@ -165,6 +236,34 @@
               You can also open the Peek popup while you're in the subreddit and
               press <strong>Always allow this subreddit</strong>.
             </p>
+          </section>
+          <section class="audio-settings" aria-labelledby="audio-title">
+            <h3 id="audio-title">Audio</h3>
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="audio-timer-label">
+                  Keep the timer going while a blocked tab plays audio
+                </p>
+                <p class="hint" id="audio-timer-hint">
+                  The timer normally pauses when you switch away from a blocked
+                  site. With this on, it keeps counting down while a blocked tab
+                  plays sound, such as a video you're listening to in the
+                  background. Muted tabs don't count.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                id="audio-timer"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="audio-timer-label"
+                aria-describedby="audio-timer-hint"
+                disabled
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
           </section>
           <section class="save-settings" aria-labelledby="save-title">
             <h3 id="save-title">Saved tabs</h3>
@@ -502,8 +601,9 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
               <div>
                 <p class="switch-label" id="m-cap-label">Daily pass cap</p>
                 <p class="hint" id="m-cap-hint">
-                  Each site gets a set number of passes a day. When they're
-                  gone, the site stays blocked until midnight.
+                  A set number of passes a day, shared by all blocked sites.
+                  When they're gone, every blocked site stays blocked until
+                  midnight.
                 </p>
               </div>
               <button
@@ -520,9 +620,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
             </div>
             <div class="method-config" id="m-cap-config" hidden>
               <div class="config-field">
-                <p class="config-label" id="m-cap-count">
-                  Passes per site, per day
-                </p>
+                <p class="config-label" id="m-cap-count">Passes per day</p>
                 <div class="stepper" data-min="1" data-max="10" data-step="1">
                   <button
                     type="button"

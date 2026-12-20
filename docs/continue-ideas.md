@@ -7,7 +7,7 @@ Goal: Peek is for people who want a **hard lock**. When these were brainstormed,
 - [x] **Forced wait** — the Continue button appears only after a countdown (e.g. 10–30 s), maybe longer each time it's used.
 - [x] **Typed commitment** — the user must type a sentence ("I choose to keep browsing <site>") or a reason before Continue unlocks.
 - [x] **Limited pass** — Continue grants only a short extra window (e.g. 5 min), then the block comes back.
-- [x] **Daily pass cap** — at most 2–3 passes per site per day; after that, no Continue.
+- [x] **Daily pass cap** — at most 2–3 passes per day; after that, no Continue. (Built as one daily count shared by all blocked sites.)
 - [x] **Cooldown** — after a pass is used, that site can't be unlocked again for a set time (e.g. 1 hour). (Built as one cooldown for all blocked sites.)
 
 ## Hard lock options

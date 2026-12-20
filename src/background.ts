@@ -1,6 +1,5 @@
 import {
   BLACKLIST_KEY,
-  blacklistedSite,
   getBlacklist,
   getChannel,
   isBlacklisted,
@@ -32,6 +31,11 @@ import {
 import { today } from './shared/forced-wait';
 import { LOCK_IN_KEY, readLockIn } from './shared/lock-in';
 import {
+  KEEP_TIMER_FOR_AUDIO_KEY,
+  playsSound,
+  readKeepTimerForAudio,
+} from './shared/audio-timer';
+import {
   COOLDOWN_KEY,
   COOLDOWN_VISITS_KEY,
   cooldownEndsAt,
@@ -41,13 +45,20 @@ import {
 
 let timer: SiteTimer | null = null;
 let schedule = readSchedule(undefined);
+let keepTimerForAudio = false;
 let work: Promise<unknown> = Promise.resolve();
 
 // Cached copy of the stored blacklist; cleared whenever the options page saves a new one.
 let blacklistLoad: Promise<void> | null = null;
 function loadBlacklist(): Promise<void> {
   blacklistLoad ??= chrome.storage.local
-    .get([BLACKLIST_KEY, CHANNELS_KEY, SUBREDDITS_KEY, SCHEDULE_KEY])
+    .get([
+      BLACKLIST_KEY,
+      CHANNELS_KEY,
+      SUBREDDITS_KEY,
+      SCHEDULE_KEY,
+      KEEP_TIMER_FOR_AUDIO_KEY,
+    ])
     .then((values) => {
       setBlacklist(readBlacklist(values[BLACKLIST_KEY]));
       setWhitelist(readChannels(values[CHANNELS_KEY]).map((c) => c.handle));
@@ -55,6 +66,9 @@ function loadBlacklist(): Promise<void> {
         readSubreddits(values[SUBREDDITS_KEY]).map((sub) => sub.name),
       );
       schedule = readSchedule(values[SCHEDULE_KEY]);
+      keepTimerForAudio = readKeepTimerForAudio(
+        values[KEEP_TIMER_FOR_AUDIO_KEY],
+      );
     })
     .catch((error: unknown) => {
       blacklistLoad = null;
@@ -65,6 +79,7 @@ function loadBlacklist(): Promise<void> {
 
 // The countdown overlay runs on blacklisted sites the user has granted access to.
 const OVERLAY_ID = 'site-timer-overlay';
+const YOUTUBE_CLEANUP_ID = 'youtube-cleanup';
 let overlaySync: Promise<unknown> = Promise.resolve();
 function syncOverlayScript() {
   overlaySync = overlaySync
@@ -72,19 +87,31 @@ function syncOverlayScript() {
       await loadBlacklist();
       const matches = getBlacklist().flatMap(sitePatterns);
       const registered = await chrome.scripting.getRegisteredContentScripts({
-        ids: [OVERLAY_ID],
+        ids: [OVERLAY_ID, YOUTUBE_CLEANUP_ID],
       });
       if (registered.length)
-        await chrome.scripting.unregisterContentScripts({ ids: [OVERLAY_ID] });
+        await chrome.scripting.unregisterContentScripts({
+          ids: registered.map((script) => script.id),
+        });
+      const scripts: chrome.scripting.RegisteredContentScript[] = [];
       if (matches.length)
-        await chrome.scripting.registerContentScripts([
-          {
-            id: OVERLAY_ID,
-            matches,
-            js: ['assets/siteTimerOverlay.js'],
-            runAt: 'document_idle',
-          },
-        ]);
+        scripts.push({
+          id: OVERLAY_ID,
+          matches,
+          js: ['assets/siteTimerOverlay.js'],
+          runAt: 'document_idle',
+        });
+      // The YouTube cleanup switches live in YouTube's advanced settings, which
+      // only show while YouTube is blocked, so the script follows the same rule.
+      if (getBlacklist().includes('youtube.com'))
+        scripts.push({
+          id: YOUTUBE_CLEANUP_ID,
+          matches: sitePatterns('youtube.com'),
+          js: ['assets/youtubeCleanup.js'],
+          runAt: 'document_start',
+        });
+      if (scripts.length)
+        await chrome.scripting.registerContentScripts(scripts);
     })
     .catch(console.error);
 }
@@ -217,11 +244,29 @@ async function reconcile() {
           isBlacklisted(tab.url),
       )
     : undefined;
-  const active =
+  let active =
     candidate && (await needsTimer(candidate.url)) ? candidate : undefined;
+  // With the audio setting on, a blocked tab playing sound keeps the timer
+  // going while you look at something else.
+  if (!active && keepTimerForAudio)
+    for (const tab of tabs)
+      if (
+        playsSound(tab) &&
+        isBlacklisted(tab.url) &&
+        (await needsTimer(tab.url))
+      ) {
+        active = tab;
+        break;
+      }
   timer.activeTabId = timer.remainingMs > 0 ? (active?.id ?? null) : null;
   timer.activeSince = timer.activeTabId === null ? null : now;
   await persistTimer();
+  // A tab in the background doesn't poll the timer, so wake up when it runs out.
+  if (timer.activeTabId === null) await chrome.alarms.clear(EXPIRE_ALARM);
+  else
+    await chrome.alarms.create(EXPIRE_ALARM, {
+      when: now + timer.remainingMs,
+    });
   if (timer.remainingMs === 0) {
     // Running out just now closes and saves; otherwise blocked tabs are redirected.
     if (before > 0) {
@@ -235,6 +280,8 @@ async function reconcile() {
   return timer;
 }
 
+const EXPIRE_ALARM = 'expire';
+
 function updateTimer() {
   void enqueue(reconcile).catch(console.error);
 }
@@ -243,7 +290,13 @@ chrome.runtime.onInstalled.addListener(updateTimer);
 chrome.runtime.onStartup.addListener(updateTimer);
 chrome.tabs.onActivated.addListener(updateTimer);
 chrome.tabs.onUpdated.addListener((_id, changes) => {
-  if (changes.url || changes.status === 'complete') updateTimer();
+  if (
+    changes.url ||
+    changes.status === 'complete' ||
+    changes.audible !== undefined ||
+    changes.mutedInfo
+  )
+    updateTimer();
 });
 chrome.tabs.onRemoved.addListener(updateTimer);
 chrome.windows.onFocusChanged.addListener(updateTimer);
@@ -256,7 +309,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     (!changes[BLACKLIST_KEY] &&
       !changes[CHANNELS_KEY] &&
       !changes[SUBREDDITS_KEY] &&
-      !changes[SCHEDULE_KEY])
+      !changes[SCHEDULE_KEY] &&
+      !changes[KEEP_TIMER_FOR_AUDIO_KEY])
   )
     return;
   blacklistLoad = null;
@@ -340,7 +394,6 @@ chrome.runtime.onMessage.addListener(
           throw new Error('Invalid timer request.');
         }
         // Checked here, not only on the block page, so the cap can't be skipped.
-        const site = blacklistedSite(request.destination)!;
         const stored = await chrome.storage.local.get([
           PASS_CAP_KEY,
           PASS_USES_KEY,
@@ -352,14 +405,14 @@ chrome.runtime.onMessage.addListener(
           cooldownEndsAt(readCooldown(stored[COOLDOWN_KEY]), visits, Date.now())
         )
           return { ok: false, error: 'Blocked sites are cooling down.' };
-        const uses = readPassUses(stored[PASS_USES_KEY]);
-        if (passesLeft(readPassCap(stored[PASS_CAP_KEY]), uses, site) === 0)
-          return { ok: false, error: 'No passes left for this site today.' };
+        const used = readPassUses(stored[PASS_USES_KEY]);
+        if (passesLeft(readPassCap(stored[PASS_CAP_KEY]), used) === 0)
+          return { ok: false, error: 'No passes left today.' };
         // Counted even while the cap is off, so turning it on mid-day is accurate.
         await chrome.storage.local.set({
           [PASS_USES_KEY]: {
             day: today(),
-            sites: { ...uses, [site]: (uses[site] ?? 0) + 1 },
+            count: used + 1,
           },
         });
         // The budget starts here, but only begins counting after navigation to a blocked site.

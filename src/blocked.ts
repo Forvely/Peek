@@ -23,12 +23,6 @@ import {
   readPassUses,
 } from './shared/pass-cap';
 import {
-  BLACKLIST_KEY,
-  blacklistedSite,
-  readBlacklist,
-  setBlacklist,
-} from './shared/blacklist';
-import {
   COOLDOWN_KEY,
   COOLDOWN_VISITS_KEY,
   cooldownEndsAt,
@@ -102,29 +96,27 @@ if (continueButton) {
 }
 
 // Daily pass cap: say how many passes are left; with none, there's no Continue.
-// The worker enforces the cap too; this is only what the page shows.
+// The passes are shared by all blocked sites. The worker enforces the cap too;
+// this is only what the page shows.
 chrome.storage.local
-  .get([PASS_CAP_KEY, PASS_USES_KEY, BLACKLIST_KEY])
+  .get([PASS_CAP_KEY, PASS_USES_KEY])
   .then((stored) => {
-    setBlacklist(readBlacklist(stored[BLACKLIST_KEY]));
-    const site = blacklistedSite(destination ?? undefined);
     const cap = readPassCap(stored[PASS_CAP_KEY]);
-    const left = site
-      ? passesLeft(cap, readPassUses(stored[PASS_USES_KEY]), site)
-      : null;
+    const left = passesLeft(cap, readPassUses(stored[PASS_USES_KEY]));
     if (left === null) return;
     const note = document.createElement('p');
     note.className = 'pass-note';
+    const passes = cap.count === 1 ? 'pass' : 'passes';
     if (left === 0) {
       if (continueButton) continueButton.hidden = true;
       // No Continue, so the note about what Continue gives doesn't apply.
       document
         .querySelector<HTMLElement>('#timer-note')
         ?.toggleAttribute('hidden', true);
-      if (title) title.textContent = `No passes left for ${site} today`;
-      note.textContent = `You've used today's ${cap.count === 1 ? 'pass' : `${cap.count} passes`}. It opens again at midnight.`;
+      if (title) title.textContent = 'No passes left today';
+      note.textContent = `You've used today's ${cap.count === 1 ? 'pass' : `${cap.count} passes`} for blocked sites. They come back at midnight.`;
     } else {
-      note.textContent = `${left} of ${cap.count} ${cap.count === 1 ? 'pass' : 'passes'} left today. Continue uses one.`;
+      note.textContent = `${left} of ${cap.count} ${passes} left today, shared by all blocked sites. Continue uses one.`;
     }
     (continueButton ?? title)?.before(note);
   })

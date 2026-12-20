@@ -70,6 +70,7 @@ const { SAVED_TABS_KEY, readSaveTabSettings, readSavedTabs, timeAgo } =
 // saved-tabs.ts runs in the same context as the worker, so it sees the fake chrome and clock.
 const lockIn = await load('src/shared/lock-in.ts');
 const cooldown = await load('src/shared/cooldown.ts');
+const audioTimer = await load('src/shared/audio-timer.ts');
 const backgroundSource =
   (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
   (await source('src/background.ts')).replace(/^import[\s\S]*?;\s*/gm, '');
@@ -102,6 +103,7 @@ async function harness({
     session,
     redirects: [],
     created: [],
+    alarms: {},
     overlay: null,
     tabs: tabs ?? [
       {
@@ -177,7 +179,15 @@ async function harness({
       }),
       onFocusChanged: event(),
     },
-    alarms: { create() {}, onAlarm: event() },
+    alarms: {
+      create(name, info) {
+        state.alarms[name] = info;
+      },
+      async clear(name) {
+        delete state.alarms[name];
+      },
+      onAlarm: event(),
+    },
   };
   vm.runInNewContext(backgroundCode, {
     chrome,
@@ -211,6 +221,7 @@ async function harness({
     ...passCap,
     ...lockIn,
     ...cooldown,
+    ...audioTimer,
     today: () => '2026-1-2',
     getChannel: async () => ({ handle: 'test', name: 'Test' }),
     // Stubbed so tests never reach YouTube; the real lookup is in blacklist.ts.
@@ -232,12 +243,12 @@ async function harness({
       );
     });
   const poll = (tabId = 1) => message({ type: 'get-site-timer' }, tabId);
-  const start = (durationMs = 300000) =>
+  const start = (durationMs = 300000, destination = 'https://youtube.com/') =>
     message(
       {
         type: 'start-site-timer',
         durationMs,
-        destination: 'https://youtube.com/',
+        destination,
       },
       1,
       extensionOrigin + '/blocked.html',
@@ -366,6 +377,37 @@ test('switching browser windows, losing focus, and simultaneous messages never d
   await app.poll(2);
   app.state.now += 120000;
   assert.equal((await app.poll(2)).remainingMs, 285000);
+});
+
+test('a blocked tab playing sound keeps the timer going only when the setting is on', async () => {
+  for (const keep of [false, true]) {
+    const app = await harness({ local: { keepTimerForAudio: keep } });
+    await app.start();
+    app.state.tabs[0].url = 'https://youtube.com/watch?v=test';
+    await app.poll();
+    // Switch to another tab while the video keeps playing.
+    app.state.tabs[0].active = false;
+    app.state.tabs[0].audible = true;
+    app.state.tabs.push({
+      id: 2,
+      windowId: 1,
+      active: true,
+      url: 'https://example.com/',
+    });
+    await app.poll(2);
+    app.state.now += 10000;
+    assert.equal((await app.poll(2)).remainingMs, keep ? 290000 : 300000);
+    if (!keep) continue;
+    // The worker wakes up when the time runs out, even with no tab polling.
+    assert.equal(app.state.alarms.expire.when, app.state.now + 290000);
+    // Muting the tab, or leaving the browser with it muted, pauses the timer.
+    app.state.tabs[0].mutedInfo = { muted: true };
+    app.state.focused = false;
+    await app.poll(2);
+    app.state.now += 10000;
+    assert.equal((await app.poll(2)).remainingMs, 290000);
+    assert.equal(app.state.alarms.expire, undefined);
+  }
 });
 
 test('expiry closes and saves every blocked tab and another Continue starts a fresh allowance', async () => {
@@ -939,34 +981,43 @@ test('typed commitment unlocks on the sentence or a long enough reason', async (
   assert.equal(commitmentMet(reason, 'long enough!'), true);
 });
 
-test('daily pass cap counts per site and resets each day', async () => {
+test('daily pass cap is one count for all sites and resets each day', async () => {
   const { readPassCap, readPassUses, passesLeft } = passCap;
   assert.deepEqual(readPassCap(undefined), { on: false, count: 3 });
   assert.deepEqual(readPassCap({ on: true, count: 11 }), {
     on: true,
     count: 3,
   });
-  const uses = readPassUses({ day: '2026-1-2', sites: { 'reddit.com': 2 } });
-  assert.deepEqual(
-    readPassUses({ day: '2026-1-1', sites: { 'reddit.com': 2 } }),
-    {},
+  assert.equal(readPassUses({ day: '2026-1-2', count: 2 }), 2);
+  assert.equal(readPassUses({ day: '2026-1-1', count: 2 }), 0);
+  assert.equal(readPassUses(undefined), 0);
+  // Per-site counts saved by older versions add up to today's total.
+  assert.equal(
+    readPassUses({ day: '2026-1-2', sites: { 'reddit.com': 1, 'x.com': 1 } }),
+    2,
   );
   const cap = { on: true, count: 2 };
-  assert.equal(passesLeft(cap, uses, 'reddit.com'), 0);
-  assert.equal(passesLeft(cap, uses, 'youtube.com'), 2);
-  assert.equal(passesLeft({ on: false, count: 2 }, uses, 'reddit.com'), null);
+  assert.equal(passesLeft(cap, 2), 0);
+  assert.equal(passesLeft(cap, 1), 1);
+  assert.equal(passesLeft({ on: false, count: 2 }, 5), null);
 });
 
-test('the worker refuses Continue once a site has used its passes today', async () => {
-  const app = await harness({ local: { passCap: { on: true, count: 1 } } });
-  assert.equal((await app.start()).ok, true);
-  assert.deepEqual(app.state.local.passCapUses, {
-    day: '2026-1-2',
-    sites: { 'youtube.com': 1 },
+test("the worker refuses Continue on any site once today's passes are used", async () => {
+  const app = await harness({
+    local: { passCap: { on: true, count: 2 } },
   });
+  assert.equal((await app.start()).ok, true);
+  assert.deepEqual(app.state.local.passCapUses, { day: '2026-1-2', count: 1 });
+  await app.message({ type: 'reset-site-timer' });
+  // A different site spends from the same daily count.
+  assert.equal((await app.start(300000, 'https://reddit.com/')).ok, true);
+  assert.deepEqual(app.state.local.passCapUses, { day: '2026-1-2', count: 2 });
+  await app.message({ type: 'reset-site-timer' });
+  // Neither site has passes left now, including one not used today.
+  assert.equal((await app.start(300000, 'https://reddit.com/')).ok, false);
   const refused = await app.start();
   assert.equal(refused.ok, false);
-  assert.match(refused.error, /No passes left/);
+  assert.match(refused.error, /No passes left today/);
 });
 
 test('a lock-in session cannot be cleared or replaced until it runs out', async () => {

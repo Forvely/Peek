@@ -10,6 +10,8 @@ A countdown appears in the top left of blocked pages. It shows `mm:ss` or `hh:mm
 
 At zero, the blocked tabs are closed and saved as a group that the popup's **Saved tabs** can restore. Saving can be turned off, and bare homepages are only saved if you ask for it. The popup's **Clear timer** button ends the visit early and sends blocked tabs to the block page.
 
+Under the blocked websites card's **Advanced settings**, **Keep the timer going while a blocked tab plays audio** (off by default, stored as `keepTimerForAudio`) lets a blocked tab that is playing sound keep the timer running after you switch to another tab or app. Muted tabs don't count. An alarm wakes the worker when the time runs out, since a background tab doesn't poll the timer.
+
 Under the timer card's **Advanced settings** you can limit blocking to certain days and hours. Outside them every site opens as usual and no time is used.
 
 The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page keeps the time left, and time with the browser closed is not charged. No absolute deadline is stored.
@@ -22,7 +24,7 @@ Extra hurdles, set on the options page. All are off by default and they stack.
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | Forced wait      | Continue unlocks after a countdown that can grow with each use that day                     |
 | Typed commitment | You type a set sentence, or a reason of your own, before Continue unlocks                   |
-| Daily pass cap   | 1 to 10 visits per site per day                                                             |
+| Daily pass cap   | 1 to 10 visits a day, shared by all blocked sites                                           |
 | Cooldown         | After a visit ends, no new visit for 5 to 480 minutes                                       |
 | Lock-in session  | You pick the visit's length, and it can't be cleared or replaced                            |
 | Locked settings  | The options page is locked while a visit has time left, or always, with a wait to unlock it |
@@ -46,6 +48,10 @@ The blocked domains are edited on the options page and saved in `chrome.storage.
 Under **Advanced settings** on the options page you can allow single YouTube channels and subreddits while their site stays blocked. Each list appears only while youtube.com or reddit.com is blocked. Paste a channel link, a video link, or an `@handle`; paste a subreddit link or `r/name`. The popup also offers **Always allow this channel** or **Always allow this subreddit** on a matching page.
 
 Subreddits are matched from the URL alone. Channels are matched by looking up a video's channel through YouTube's public oEmbed endpoint, which needs no API key. The lists are stored under the `channels` and `subreddits` keys.
+
+## Hiding parts of YouTube
+
+Under the allowed channels, **Hide on YouTube** has three switches, all off by default: **Hide Shorts**, **Hide home feed** and **Hide video sidebar**. They work like the Unhook extension: a content script injects one stylesheet at page start whose rules apply only while a matching attribute is on `<html>`, and it sets those attributes from storage, so a switch takes effect in open YouTube tabs without a reload. With Shorts hidden, `/shorts/` links are sent to the normal player. The background worker registers the script only while youtube.com is blocked, the same rule as the switches. They are stored under `ytHideShorts`, `ytHideHomeFeed` and `ytHideSidebar`.
 
 ## Checking it by hand
 
@@ -92,6 +98,7 @@ public/icons/                 Toolbar and store icons
 src/background.ts             Blocking, timer, tab saving, overlay registration
 src/blocked.ts                Block page: Continue and its hurdles
 src/site-timer-overlay.ts     Countdown overlay content script
+src/youtube-cleanup.ts        Content script that hides Shorts, home feed, sidebar
 src/shared/                   One module per setting, plus URL matching and timer math
 src/popup.ts                  Time left, allow-this-page card, saved tabs
 src/options.ts                Options page entry and theme toggle

@@ -5,10 +5,24 @@ import { DEFAULT_BLACKLIST, sitePatterns } from './src/shared/blacklist.ts';
 
 const entry = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
+// Entries the background worker registers as content scripts.
+const CONTENT_SCRIPTS = ['siteTimerOverlay', 'youtubeCleanup'];
+
 export default defineConfig({
   base: './',
   publicDir: false,
   plugins: [
+    {
+      // All of an extension's content scripts on a page share one global scope,
+      // and the minifier gives each script the same short top-level names (e, t,
+      // l…), so they would overwrite each other's variables. Wrap each in its own.
+      name: 'isolate-content-scripts',
+      renderChunk(code, chunk) {
+        if (chunk.isEntry && CONTENT_SCRIPTS.includes(chunk.name))
+          return `(() => {\n${code}\n})();\n`;
+        return null;
+      },
+    },
     {
       name: 'extension-manifest',
       buildStart() {
@@ -46,6 +60,7 @@ export default defineConfig({
         blocked: entry('./blocked.html'),
         background: entry('./src/background.ts'),
         siteTimerOverlay: entry('./src/site-timer-overlay.ts'),
+        youtubeCleanup: entry('./src/youtube-cleanup.ts'),
       },
       output: {
         entryFileNames: 'assets/[name].js',
