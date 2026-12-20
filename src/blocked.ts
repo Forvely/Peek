@@ -30,6 +30,26 @@ import {
   readCooldownVisits,
 } from './shared/cooldown';
 
+import {
+  LATE_NIGHT_KEY,
+  isLateNight,
+  readLateNight,
+} from './shared/late-night';
+
+// Late night: lead with a reminder to drink water and go to bed.
+chrome.storage.local
+  .get(LATE_NIGHT_KEY)
+  .then((stored) => {
+    const now = new Date();
+    if (!isLateNight(readLateNight(stored[LATE_NIGHT_KEY]), now)) return;
+    const reminder = document.querySelector<HTMLElement>('.late-night');
+    const heading = reminder?.querySelector('.late-night-title');
+    if (!reminder || !heading) return;
+    heading.textContent = `It's ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Time for bed.`;
+    reminder.hidden = false;
+  })
+  .catch(console.error);
+
 const params = new URLSearchParams(window.location.search);
 const destination = params.get('destination');
 const title = document.querySelector('#blocked-title');

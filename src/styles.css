@@ -384,8 +384,26 @@ button:hover {
   padding: 24px 18px;
 }
 .blocked .mark {
-  width: 64px;
-  height: 64px;
+  width: auto;
+  height: 56px;
+  margin-bottom: 8px;
+}
+/* Late-night reminder: leads the page between the hours set in the options. */
+.blocked .late-night {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  border-left: 3px solid #c8f031;
+  border-radius: 0 12px 12px 0;
+  background: #1e2420;
+}
+.blocked .late-night[hidden] {
+  display: none;
+}
+.blocked .late-night .late-night-title {
+  color: #eef2ec;
+  font-size: 22px;
+  font-weight: 600;
 }
 .blocked h1 {
   margin: 0;
@@ -721,6 +739,13 @@ button:hover {
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+/* The late-night hours have no remove button, so pad both ends alike. */
+.late-night-hours {
+  margin-top: 10px;
+}
+.late-night-hours li {
+  padding-right: 10px;
 }
 .schedule-ranges input:hover {
   background: light-dark(#e2edb8, #313d1d);

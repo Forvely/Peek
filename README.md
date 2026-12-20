@@ -12,7 +12,7 @@ At zero, the blocked tabs are closed and saved as a group that the popup's **Sav
 
 Under the blocked websites card's **Advanced settings**, **Keep the timer going while a blocked tab plays audio** (off by default, stored as `keepTimerForAudio`) lets a blocked tab that is playing sound keep the timer running after you switch to another tab or app. Muted tabs don't count. An alarm wakes the worker when the time runs out, since a background tab doesn't poll the timer.
 
-Under the timer card's **Advanced settings** you can limit blocking to certain days and hours. Outside them every site opens as usual and no time is used.
+Under the timer card's **Advanced settings** you can limit blocking to certain days and hours. Outside them every site opens as usual and no time is used. **Late night** (on by default, 23:00 to 05:00, stored as `lateNight`) makes the block page lead with a reminder to drink some water and go to bed during those hours.
 
 The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page keeps the time left, and time with the browser closed is not charged. No absolute deadline is stored.
 

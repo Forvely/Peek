@@ -924,6 +924,30 @@ test('blocking follows the saved days and hours', () => {
   );
 });
 
+test('the late-night reminder shows only during its hours', async () => {
+  const { readLateNight, isLateNight } = await load('src/shared/late-night.ts');
+  const at = (time) => new Date(`2026-12-14T${time}:00`);
+  const night = readLateNight(undefined);
+  assert.deepEqual(night, { on: true, start: '23:00', end: '05:00' });
+  assert.equal(isLateNight(night, at('22:59')), false);
+  assert.equal(isLateNight(night, at('23:00')), true);
+  assert.equal(isLateNight(night, at('02:30')), true);
+  assert.equal(isLateNight(night, at('05:00')), false);
+  assert.equal(isLateNight(night, at('14:00')), false);
+
+  assert.equal(isLateNight({ ...night, on: false }, at('02:30')), false);
+  const evening = readLateNight({ on: true, start: '20:00', end: '22:00' });
+  assert.equal(isLateNight(evening, at('21:00')), true);
+  assert.equal(isLateNight(evening, at('23:00')), false);
+  // Bad or equal hours fall back to the defaults; the switch is kept.
+  assert.deepEqual(readLateNight({ on: false, start: '10:00', end: '10:00' }), {
+    on: false,
+    start: '23:00',
+    end: '05:00',
+  });
+  assert.deepEqual(readLateNight({ start: '25:00', end: 'x' }), night);
+});
+
 test('forced wait grows per use and resets each day', async () => {
   const { readForcedWait, readUsesToday, waitSeconds } = await load(
     'src/shared/forced-wait.ts',

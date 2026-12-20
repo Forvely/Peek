@@ -426,6 +426,54 @@
             </ul>
             <p class="domain-message schedule-message" role="status"></p>
           </section>
+          <section aria-labelledby="late-night-title">
+            <h3 id="late-night-title">Late night</h3>
+            <div class="switch-row">
+              <div>
+                <p class="switch-label" id="late-night-label">
+                  Remind me to drink water and go to bed
+                </p>
+                <p class="hint" id="late-night-hint">
+                  Between these hours the block page tells you it's late,
+                  suggests a glass of water and sends you to bed.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                id="late-night"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="late-night-label"
+                aria-describedby="late-night-hint"
+                disabled
+              >
+                <span class="thumb"></span>
+              </button>
+            </div>
+            <ul class="schedule-ranges late-night-hours">
+              <li>
+                <input
+                  type="time"
+                  id="late-night-start"
+                  value="23:00"
+                  required
+                  aria-label="Late night starts"
+                  disabled
+                />
+                <span>to</span>
+                <input
+                  type="time"
+                  id="late-night-end"
+                  value="05:00"
+                  required
+                  aria-label="Late night ends"
+                  disabled
+                />
+              </li>
+            </ul>
+            <p class="domain-message late-night-message" role="status"></p>
+          </section>
         </div>
       </section>
       <section class="methods card" aria-labelledby="methods-title">
