@@ -68,9 +68,9 @@ systemDark.addEventListener('change', () => {
   if (!root.dataset.theme) syncThemeToggle();
 });
 
-// Holding − or + on a minutes dial keeps stepping.
+// Holding any − or + button keeps stepping.
 for (const button of document.querySelectorAll<HTMLButtonElement>(
-  '.minutes-dial [data-step]',
+  '.minutes-dial [data-step], .stepper [data-dir]',
 )) {
   let hold = 0;
   let repeated = false;
