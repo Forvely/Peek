@@ -1,3 +1,4 @@
+import { setRevealed } from './reveal';
 import {
   FORCED_WAIT_KEY,
   readForcedWait,
@@ -10,7 +11,7 @@ export function mountBlockingMethods(): void {
   const card = document.querySelector<HTMLElement>('.methods');
   if (!card) return;
 
-  // Each switch shows or hides the settings under it.
+  // Each switch shows or hides the settings under it, animated (reveal.ts).
   for (const sw of card.querySelectorAll<HTMLButtonElement>('.switch')) {
     const config = document.getElementById(
       sw.getAttribute('aria-controls') ?? '',
@@ -18,7 +19,7 @@ export function mountBlockingMethods(): void {
     sw.addEventListener('click', () => {
       const on = sw.getAttribute('aria-checked') !== 'true';
       sw.setAttribute('aria-checked', String(on));
-      if (config) config.hidden = !on;
+      if (config) setRevealed(config, on);
     });
   }
 

@@ -469,28 +469,44 @@ button:hover {
   transform: rotate(90deg);
 }
 
-/* The panel grows to its natural height while each section drops in a little
-   after the last, with a slight spring (--i is set by mountDisclosure).
+/* Advanced settings panels and blocking method settings open the same way
+   (reveal.ts): the panel grows to its natural height while each child drops
+   in a little after the last, with a slight spring (--i is set by reveal.ts).
+   .collapsed is the closed look; it is only there while the panel animates.
    Closing is quicker and all at once. Keep the close durations within
-   CLOSE_MS in advanced-settings.ts. */
-.advanced {
+   CLOSE_MS in reveal.ts. */
+.advanced,
+.method-config {
   interpolate-size: allow-keywords;
-  margin-top: 8px;
-  position: relative;
-  /* Closed, it is 1px tall: just room for the line. */
-  height: 0;
-  padding-top: 1px;
+  height: auto;
   overflow: clip;
   transition:
-    height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.advanced.open {
-  height: auto;
-  padding-top: 20px;
-  transition:
     height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+    padding 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.advanced.collapsed,
+.method-config.collapsed {
+  height: 0;
+  transition:
+    height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.advanced {
+  position: relative;
+  margin-top: 8px;
+  padding-top: 20px;
+}
+/* Collapsed, it is 1px tall: just room for the line. */
+.advanced.collapsed {
+  padding-top: 1px;
+}
+/* The tinted box shrinks to nothing, gap above it included. */
+.method-config.collapsed {
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 /* The divider draws across in the accent colour as the panel opens, then
    settles to the usual divider colour. It doesn't hold the panel back. */
@@ -499,32 +515,24 @@ button:hover {
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: light-dark(#4d6300, #c8f031);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition:
-    transform 0.3s ease,
-    background 0.4s ease;
-}
-.advanced.open::before {
   transform: scaleX(1);
+  transform-origin: left;
   background: light-dark(#d6dec0, #333c22);
   transition:
     transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
     background 0.5s ease 0.45s;
 }
-.advanced > section {
-  opacity: 0;
-  transform: translateY(-18px);
+.advanced.collapsed::before {
+  transform: scaleX(0);
+  background: light-dark(#4d6300, #c8f031);
   transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
+    transform 0.3s ease,
+    background 0.4s ease;
 }
 /* A real spring: past its spot by about 2px, back by about 0.5px, then still.
-   The fade is quick so each section is fully visible while it bounces. */
-.advanced.open > section {
-  opacity: 1;
-  transform: none;
+   The fade is quick so each child is fully visible while it bounces. */
+.advanced > *,
+.method-config > * {
   transition:
     opacity 0.15s ease,
     transform 0.55s
@@ -544,11 +552,21 @@ button:hover {
       );
   transition-delay: calc(var(--i, 0) * 60ms + 60ms);
 }
+.advanced.collapsed > *,
+.method-config.collapsed > * {
+  opacity: 0;
+  transform: translateY(-18px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
 @media (prefers-reduced-motion: reduce) {
   .advanced-toggle svg,
   .advanced,
   .advanced::before,
-  .advanced > section {
+  .advanced > *,
+  .method-config,
+  .method-config > * {
     transition: none !important;
     animation: none !important;
   }

@@ -1,3 +1,4 @@
+import { setRevealed } from './reveal';
 import { mountAllowList } from './allow-list';
 import {
   BLACKLIST_KEY,
@@ -47,36 +48,12 @@ async function parseSubreddit(text: string): Promise<Subreddit | string> {
   return 'Paste a subreddit link, like https://www.reddit.com/r/learnprogramming.';
 }
 
-// How long the panel takes to close; the CSS transitions on .advanced match it.
-const CLOSE_MS = 320;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-// An "Advanced settings" button that shows and hides the panel it controls.
-// Opening grows the panel while its sections drop in one by one (styles.css);
-// closing plays it back and hides the panel once it's done.
+// An "Advanced settings" button that shows and hides the panel it controls,
+// with the opening animation from reveal.ts.
 export function mountDisclosure(toggle: HTMLButtonElement, panel: HTMLElement) {
-  let hideTimer: number | undefined;
   const setOpen = (open: boolean) => {
     toggle.setAttribute('aria-expanded', String(open));
-    clearTimeout(hideTimer);
-    if (open) {
-      // Number the shown sections so each drops in a little after the last.
-      let index = 0;
-      for (const section of panel.querySelectorAll<HTMLElement>(
-        ':scope > section',
-      ))
-        section.style.setProperty('--i', String(section.hidden ? 0 : index++));
-      panel.hidden = false;
-      // Lay out the closed state first, so the opening transitions run.
-      void panel.offsetHeight;
-      panel.classList.add('open');
-    } else {
-      panel.classList.remove('open');
-      hideTimer = window.setTimeout(
-        () => (panel.hidden = true),
-        reducedMotion.matches ? 0 : CLOSE_MS,
-      );
-    }
+    setRevealed(panel, open);
   };
   toggle.addEventListener('click', () =>
     setOpen(toggle.getAttribute('aria-expanded') !== 'true'),
