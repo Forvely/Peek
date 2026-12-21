@@ -457,20 +457,98 @@ button:hover {
 .advanced-toggle svg {
   width: 18px;
   height: 18px;
-  transition: transform 0.25s ease;
+  /* A spring: overshoots a little, then settles. */
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+/* The gear has 8 teeth, so a bounce in its rotation is hard to see; it also
+   pops in size as the panel opens. */
 .advanced-toggle[aria-expanded='true'] svg {
-  transform: rotate(45deg);
+  transform: rotate(90deg);
+}
+
+/* The panel grows to its natural height while each section drops in a little
+   after the last, with a slight spring (--i is set by mountDisclosure).
+   Closing is quicker and all at once. Keep the close durations within
+   CLOSE_MS in advanced-settings.ts. */
+.advanced {
+  interpolate-size: allow-keywords;
+  margin-top: 8px;
+  position: relative;
+  /* Closed, it is 1px tall: just room for the line. */
+  height: 0;
+  padding-top: 1px;
+  overflow: clip;
+  transition:
+    height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.advanced.open {
+  height: auto;
+  padding-top: 20px;
+  transition:
+    height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The divider draws across in the accent colour as the panel opens, then
+   settles to the usual divider colour. It doesn't hold the panel back. */
+.advanced::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: light-dark(#4d6300, #c8f031);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 0.3s ease,
+    background 0.4s ease;
+}
+.advanced.open::before {
+  transform: scaleX(1);
+  background: light-dark(#d6dec0, #333c22);
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.5s ease 0.45s;
+}
+.advanced > section {
+  opacity: 0;
+  transform: translateY(-18px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+/* A real spring: past its spot by about 3px, back by about 1px, then still.
+   The fade is quick so each section is fully visible while it bounces. */
+.advanced.open > section {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.55s
+      linear(
+        0,
+        0.18 4%,
+        0.56 10%,
+        0.97 18%,
+        1.14 24%,
+        1.17 28%,
+        1.12 34%,
+        1.01 44%,
+        0.96 52%,
+        0.98 62%,
+        1.005 75%,
+        1
+      );
+  transition-delay: calc(var(--i, 0) * 60ms + 60ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .advanced-toggle svg {
-    transition: none;
+  .advanced-toggle svg,
+  .advanced,
+  .advanced::before,
+  .advanced > section {
+    transition: none !important;
+    animation: none !important;
   }
-}
-.advanced {
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid light-dark(#d6dec0, #333c22);
 }
 .advanced h3 {
   margin: 0 0 6px;
