@@ -215,34 +215,69 @@ function actionButton(
   return button;
 }
 
+function favicon(url: string): HTMLImageElement {
+  const icon = document.createElement('img');
+  icon.src = url;
+  icon.alt = '';
+  icon.width = icon.height = 14;
+  icon.addEventListener('error', () => icon.remove());
+  return icon;
+}
+
+// Groups the user has opened, so a redraw after a storage change keeps them open.
+const openGroups = new Set<string>();
+
 function renderGroup(group: SavedTabGroup): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'saved-group';
+  const row = document.createElement('div');
+  row.className = 'saved-row';
 
-  const info = document.createElement('div');
+  // The summary is a button that opens the list of the group's tabs below it.
+  const info = document.createElement('button');
+  info.type = 'button';
   info.className = 'saved-info';
   const count = group.tabs.length;
   const label = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
   const closed = `closed ${timeAgo(group.closedAt)}`;
-  const heading = document.createElement('p');
+  const heading = document.createElement('span');
   heading.className = 'saved-heading';
   heading.textContent = `C${closed.slice(1)}`;
   heading.title = new Date(group.closedAt).toLocaleString();
 
-  const titles = document.createElement('p');
+  const titles = document.createElement('span');
   titles.className = 'saved-titles';
-  titles.title = group.tabs.map((tab) => tab.title).join('\n');
-  for (const tab of group.tabs.slice(0, 4)) {
-    if (!tab.favIconUrl) continue;
-    const icon = document.createElement('img');
-    icon.src = tab.favIconUrl;
-    icon.alt = '';
-    icon.width = icon.height = 14;
-    icon.addEventListener('error', () => icon.remove());
-    titles.append(icon);
-  }
+  for (const tab of group.tabs.slice(0, 4))
+    if (tab.favIconUrl) titles.append(favicon(tab.favIconUrl));
   titles.append(`${label} · ${group.tabs.map((tab) => tab.title).join(', ')}`);
   info.append(heading, titles);
+
+  const drawer = document.createElement('div');
+  drawer.className = 'saved-drawer';
+  drawer.id = `saved-drawer-${group.id}`;
+  const list = document.createElement('ul');
+  list.className = 'saved-tab-list';
+  for (const tab of group.tabs) {
+    const line = document.createElement('li');
+    line.title = tab.url;
+    if (tab.favIconUrl) line.append(favicon(tab.favIconUrl));
+    line.append(tab.title);
+    list.append(line);
+  }
+  drawer.append(list);
+
+  const setOpen = (open: boolean) => {
+    info.setAttribute('aria-expanded', String(open));
+    item.classList.toggle('open', open);
+    drawer.inert = !open;
+    if (open) openGroups.add(group.id);
+    else openGroups.delete(group.id);
+  };
+  info.setAttribute('aria-controls', drawer.id);
+  info.addEventListener('click', () =>
+    setOpen(info.getAttribute('aria-expanded') !== 'true'),
+  );
+  setOpen(openGroups.has(group.id));
 
   const restore = actionButton(
     'Restore',
@@ -270,7 +305,8 @@ function renderGroup(group: SavedTabGroup): HTMLLIElement {
   const buttons = document.createElement('div');
   buttons.className = 'saved-buttons';
   buttons.append(restore, remove);
-  item.append(info, buttons);
+  row.append(info, buttons);
+  item.append(row, drawer);
   return item;
 }
 
@@ -280,7 +316,39 @@ async function showSavedTabs() {
   savedCount.textContent = groups.length ? String(groups.length) : '';
   savedEmpty.hidden = groups.length > 0;
   savedList.replaceChildren(...groups.map(renderGroup));
+  if (clearSaved) clearSaved.hidden = groups.length === 0;
 }
+
+// Dev builds only: save the blocked tabs open now, as when time runs out.
+const devSave = document.querySelector<HTMLButtonElement>('#dev-save-tabs');
+if (devSave && import.meta.env.MODE === 'development') {
+  devSave.hidden = false;
+  devSave.addEventListener('click', () => {
+    void chrome.runtime.sendMessage({ type: 'dev-save-tabs' });
+  });
+}
+
+// Clearing everything can't be undone, so it takes a second click to confirm.
+const clearSaved = document.querySelector<HTMLButtonElement>('#clear-saved');
+const resetClear = () => {
+  if (clearSaved) clearSaved.textContent = 'Clear all';
+};
+clearSaved?.addEventListener('blur', resetClear);
+clearSaved?.addEventListener('click', async () => {
+  if (clearSaved.textContent !== 'Click again to clear') {
+    clearSaved.textContent = 'Click again to clear';
+    return;
+  }
+  clearSaved.disabled = true;
+  try {
+    await chrome.storage.local.remove(SAVED_TABS_KEY);
+    resetClear();
+  } catch (error) {
+    if (status) status.textContent = 'Could not clear. Try again.';
+    console.error(error);
+  }
+  clearSaved.disabled = false;
+});
 
 savedToggle?.addEventListener('click', () => {
   if (!savedPanel) return;

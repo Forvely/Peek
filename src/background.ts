@@ -187,10 +187,23 @@ function isHomepage(url: string | undefined) {
 // When the allowance runs out, the blocked tabs are closed and (unless turned off)
 // saved as one group the popup can restore. Windows that would be left empty get a new tab first.
 async function closeAndSave(tabs: chrome.tabs.Tab[]) {
+  const affected = await saveBlockedTabs(tabs);
+  if (!affected.length) return;
+  const closing = new Set(affected.map((tab) => tab.id));
+  const windows = new Set(affected.map((tab) => tab.windowId));
+  for (const windowId of windows) {
+    if (tabs.every((tab) => tab.windowId !== windowId || closing.has(tab.id)))
+      await chrome.tabs.create({ windowId, active: true }).catch(() => {});
+  }
+  await chrome.tabs.remove([...closing] as number[]).catch(console.error);
+}
+
+// Saves the blocked tabs among these and returns them, saved or not.
+async function saveBlockedTabs(tabs: chrome.tabs.Tab[]) {
   // Checked together: each YouTube video may need a channel lookup.
   const needed = await Promise.all(tabs.map((tab) => needsTimer(tab.url)));
   const affected = tabs.filter((tab, i) => tab.id !== undefined && needed[i]);
-  if (!affected.length) return;
+  if (!affected.length) return affected;
   // Saving can be turned off on the options page. A site's bare homepage
   // (no video, post or other page open) is only saved when asked for.
   const settings = readSaveTabSettings(
@@ -206,14 +219,23 @@ async function closeAndSave(tabs: chrome.tabs.Tab[]) {
         }))
     : [];
   if (toSave.length) await addSavedTabGroup(toSave);
-  const closing = new Set(affected.map((tab) => tab.id));
-  const windows = new Set(affected.map((tab) => tab.windowId));
-  for (const windowId of windows) {
-    if (tabs.every((tab) => tab.windowId !== windowId || closing.has(tab.id)))
-      await chrome.tabs.create({ windowId, active: true }).catch(() => {});
-  }
-  await chrome.tabs.remove([...closing] as number[]).catch(console.error);
+  return affected;
 }
+
+// The popup's dev-build "Save open tabs" button, to test saved tabs without
+// waiting for the timer to run out. Tabs stay open. Not gated on the build mode
+// here because the tests run this file outside a module, where import.meta fails.
+chrome.runtime.onMessage.addListener((message: unknown, sender) => {
+  if (
+    sender.id !== chrome.runtime.id ||
+    (message as { type?: unknown })?.type !== 'dev-save-tabs'
+  )
+    return;
+  void enqueue(async () => {
+    await loadBlacklist();
+    await saveBlockedTabs(await chrome.tabs.query({}));
+  });
+});
 
 // The visit just ended: the cooldown starts now.
 async function endVisit(now = Date.now()) {

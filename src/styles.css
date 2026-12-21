@@ -318,6 +318,10 @@ button:hover {
   font-size: 13px;
   min-height: 42px;
 }
+/* The popup only shows errors here, so it takes no room until one appears. */
+.popup #status:empty {
+  min-height: 0;
+}
 
 /* Brand surfaces: the popup and block page are always ink. */
 .popup,
@@ -637,31 +641,90 @@ button:hover {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--saved-gap);
   overflow-x: hidden;
-  max-height: calc(var(--saved-row) * 2 + var(--saved-gap));
+  /* Two rows plus the 42px the empty status line no longer takes. */
+  max-height: calc(var(--saved-row) * 2 + var(--saved-gap) + 42px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #3a443d transparent;
 }
 .saved-group {
+  border-radius: 10px;
+  background: #161b18;
+}
+.saved-row {
   height: var(--saved-row);
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  border-radius: 10px;
-  background: #161b18;
 }
-.saved-info {
+button.saved-info {
   flex: 1;
   min-width: 0;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: none;
+  color: #a2aba5;
+  font-weight: 400;
+  text-align: left;
 }
-.saved-info p {
+.saved-info > span {
+  display: block;
   margin: 0;
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A small caret after "Closed …" that turns when the group is open. */
+.saved-heading::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 3px 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.saved-group.open .saved-heading::after {
+  margin-bottom: 0;
+  transform: rotate(-135deg);
+}
+/* Opens to its content's height: the row track animates from 0fr to 1fr. */
+.saved-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease;
+}
+.saved-group.open .saved-drawer {
+  grid-template-rows: 1fr;
+}
+.saved-tab-list {
+  min-height: 0;
+  overflow: hidden;
+  list-style: none;
+  margin: 0;
+  padding: 0 10px;
+}
+.saved-group.open .saved-tab-list {
+  padding-bottom: 10px;
+}
+.saved-tab-list li {
+  padding: 5px 0;
+  border-top: 1px solid #262c28;
+  font-size: 12px;
+  color: #a2aba5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saved-tab-list img {
+  vertical-align: -2px;
+  margin-right: 6px;
+  border-radius: 3px;
 }
 .popup .saved-heading {
   font-size: 14px;
@@ -678,6 +741,19 @@ button:hover {
   display: flex;
   gap: 6px;
   flex: none;
+}
+.saved-footer {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.saved-footer:not(:has(:not([hidden]))) {
+  display: none;
+}
+.saved-footer button {
+  padding: 7px 9px;
+  font-size: 13px;
+  border-radius: 7px;
 }
 .saved-buttons button {
   padding: 7px 9px;
