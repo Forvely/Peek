@@ -28,8 +28,21 @@ export async function mountDomainTags(): Promise<void> {
     throw new Error('Domain controls are missing.');
 
   let domains: string[] = [];
+  const suggestions = [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '.domain-suggestions button[data-suggest]',
+    ),
+  ];
 
   const render = () => {
+    // A suggestion that's already in the list has nothing left to add.
+    for (const button of suggestions)
+      button.parentElement!.hidden = domains.includes(
+        normalizeDomain(button.dataset.suggest ?? '') ?? '',
+      );
+    const row = suggestions[0]?.closest('ul');
+    if (row)
+      row.hidden = suggestions.every((button) => button.parentElement!.hidden);
     list.replaceChildren(
       ...domains.map((domain) => {
         const tag = document.createElement('li');
@@ -133,14 +146,14 @@ export async function mountDomainTags(): Promise<void> {
     addDomain(domain);
   });
 
-  // Suggested sites stay on the page; clicking one adds it like typing it would.
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    '.domain-suggestions button[data-suggest]',
-  )) {
+  // Clicking a suggested site adds it like typing it would.
+  for (const button of suggestions) {
     button.setAttribute('aria-label', `Add ${button.dataset.suggest}`);
     button.addEventListener('click', () => {
       const domain = normalizeDomain(button.dataset.suggest ?? '');
       if (domain) addDomain(domain);
+      // The button hides once its site is added; keep focus on the page.
+      input.focus();
     });
   }
 

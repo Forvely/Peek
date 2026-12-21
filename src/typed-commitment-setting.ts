@@ -34,6 +34,8 @@ export async function mountTypedCommitment(): Promise<void> {
   }
 
   sw.setAttribute('aria-checked', String(settings.on));
+  // Off until the saved state is in, so a click can't land on the default.
+  sw.disabled = false;
   config.hidden = !settings.on;
   for (const pill of modes.querySelectorAll('button'))
     pill.setAttribute(

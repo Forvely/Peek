@@ -176,7 +176,11 @@ export function mountBlockingMethods(): void {
       }
     })
     .catch(console.error)
-    .finally(drawLadder);
+    .finally(() => {
+      drawLadder();
+      // Off until the saved state is in, so a click can't land on the default.
+      if (waitSwitch) waitSwitch.disabled = false;
+    });
 
   // Typed commitment: show the field for the chosen kind of text.
   const typeMode = card.querySelector<HTMLElement>('[data-type-mode]');

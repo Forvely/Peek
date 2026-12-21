@@ -79,6 +79,8 @@ export async function mountSettingsLock(): Promise<void> {
     waitField.hidden = lock.when !== 'forever';
   };
   sw.setAttribute('aria-checked', String(lock.on));
+  // Off until the saved state is in, so a click can't land on the default.
+  sw.disabled = false;
   config.hidden = !lock.on;
   for (const pill of when.querySelectorAll('button'))
     pill.setAttribute('aria-pressed', String(pill.dataset.value === lock.when));

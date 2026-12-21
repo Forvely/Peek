@@ -3,26 +3,8 @@ import {
   MIN_TIMER_MINUTES,
   TIMER_MINUTES_KEY,
   clampTimerMinutes,
-  minutesLabel,
   readTimerMinutes,
 } from './shared/timer-length';
-
-// Time left on the visit in progress, or 0 when there is none.
-async function timeLeftMs(): Promise<number> {
-  try {
-    const reply = (await chrome.runtime.sendMessage({
-      type: 'get-site-timer',
-    })) as { ok?: boolean; remainingMs?: number } | undefined;
-    return reply?.ok ? (reply.remainingMs ?? 0) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function clock(ms: number): string {
-  const seconds = Math.ceil(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 
 // The "Time per visit" control: a minutes field with − and + buttons and a few
 // common lengths. Every change saves straight to storage.
@@ -66,14 +48,8 @@ export async function mountTimerLength(): Promise<void> {
     if (!changed) return;
     chrome.storage.local
       .set({ [TIMER_MINUTES_KEY]: minutes })
-      .then(async () => {
-        const saved = `Saved. Continue now gives you ${minutesLabel(minutes)}.`;
-        message.textContent = saved;
-        // A visit already under way keeps the time it was given; say so, so the
-        // change doesn't look like it failed.
-        const left = await timeLeftMs();
-        if (left > 0 && message.textContent === saved)
-          message.textContent = `${saved} Your current visit keeps its ${clock(left)}.`;
+      .then(() => {
+        message.textContent = '';
       })
       .catch((error) => {
         message.textContent =

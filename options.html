@@ -324,6 +324,8 @@
         <p class="hint">
           How long <strong>Continue</strong> on the block page lets you in. The
           time only counts down while a blocked site is the tab in front of you.
+          A change applies from your next visit; one already running keeps the
+          time it started with.
         </p>
         <div class="minutes-dial">
           <button type="button" data-step="-1" aria-label="One minute less">
@@ -366,7 +368,7 @@
               d="M19.64 9.64 L22.29 9.91 L22.29 14.09 L19.64 14.36 L19.08 15.73 L20.75 17.80 L17.80 20.75 L15.73 19.08 L14.36 19.64 L14.09 22.29 L9.91 22.29 L9.64 19.64 L8.27 19.08 L6.20 20.75 L3.25 17.80 L4.92 15.73 L4.36 14.36 L1.71 14.09 L1.71 9.91 L4.36 9.64 L4.92 8.27 L3.25 6.20 L6.20 3.25 L8.27 4.92 L9.64 4.36 L9.91 1.71 L14.09 1.71 L14.36 4.36 L15.73 4.92 L17.80 3.25 L20.75 6.20 L19.08 8.27 Z M15.2 12 A3.2 3.2 0 1 0 8.8 12 A3.2 3.2 0 1 0 15.2 12 Z"
             />
           </svg>
-          Advanced settings
+          Days, hours and late night
         </button>
         <div id="timer-advanced" class="advanced" hidden>
           <section aria-labelledby="days-title">
@@ -500,6 +502,7 @@
                 aria-labelledby="m-wait-label"
                 aria-describedby="m-wait-hint"
                 aria-controls="m-wait-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -573,6 +576,7 @@
                 aria-labelledby="m-type-label"
                 aria-describedby="m-type-hint"
                 aria-controls="m-type-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -662,6 +666,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
                 aria-labelledby="m-cap-label"
                 aria-describedby="m-cap-hint"
                 aria-controls="m-cap-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -704,6 +709,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
                 aria-labelledby="m-cool-label"
                 aria-describedby="m-cool-hint"
                 aria-controls="m-cool-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -778,6 +784,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
                 aria-labelledby="m-lock-label"
                 aria-describedby="m-lock-hint"
                 aria-controls="m-lock-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -841,6 +848,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
                 aria-labelledby="m-settings-label"
                 aria-describedby="m-settings-hint"
                 aria-controls="m-settings-config"
+                disabled
               >
                 <span class="thumb"></span>
               </button>
@@ -860,7 +868,7 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
                       data-value="blocking"
                       aria-pressed="true"
                     >
-                      During blocking hours
+                      While a visit is running
                     </button>
                   </li>
                   <li>
