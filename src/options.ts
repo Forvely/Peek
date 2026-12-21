@@ -68,6 +68,40 @@ systemDark.addEventListener('change', () => {
   if (!root.dataset.theme) syncThemeToggle();
 });
 
+// Holding − or + on a minutes dial keeps stepping.
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  '.minutes-dial [data-step]',
+)) {
+  let hold = 0;
+  let repeated = false;
+  const stop = () => {
+    clearTimeout(hold);
+    clearInterval(hold);
+  };
+  button.addEventListener('pointerdown', () => {
+    repeated = false;
+    hold = window.setTimeout(() => {
+      hold = window.setInterval(() => {
+        if (button.disabled) return stop();
+        repeated = true;
+        button.click();
+      }, 80);
+    }, 400);
+  });
+  button.addEventListener('pointerleave', stop);
+  button.addEventListener('pointercancel', stop);
+  window.addEventListener('pointerup', () => {
+    stop();
+    // The release still fires a click: skip it, the hold already stepped.
+    if (repeated && !button.disabled && button.matches(':hover'))
+      button.addEventListener('click', (e) => e.stopImmediatePropagation(), {
+        capture: true,
+        once: true,
+      });
+    repeated = false;
+  });
+}
+
 void initTheme();
 void mountDomainTags();
 void mountTimerLength();
