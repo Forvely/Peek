@@ -61,8 +61,8 @@ export function mountDisclosure(toggle: HTMLButtonElement, panel: HTMLElement) {
   return setOpen;
 }
 
-// Advanced settings holds one allow list per blocked site, each shown only while
-// its site is blocked, and the saved-tabs switches, which are always there.
+// Advanced settings holds one dropdown per site with its own settings, each shown
+// only while that site is blocked, and the saved-tabs switches, which are always there.
 export async function mountAdvancedSettings(): Promise<void> {
   const toggle = document.querySelector<HTMLButtonElement>(
     '.advanced-toggle[aria-controls="advanced"]',
@@ -79,6 +79,11 @@ export async function mountAdvancedSettings(): Promise<void> {
     [channels, 'https://www.youtube.com/'],
     [subreddits, 'https://www.reddit.com/'],
   ];
+  for (const [section] of sections)
+    mountDisclosure(
+      section.querySelector<HTMLButtonElement>('.advanced-toggle')!,
+      section.querySelector<HTMLElement>('.advanced')!,
+    );
   const showFor = (domains: unknown) => {
     setBlacklist(readBlacklist(domains));
     for (const [section, site] of sections)

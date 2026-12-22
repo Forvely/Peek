@@ -35,6 +35,7 @@ import {
   playsSound,
   readKeepTimerForAudio,
 } from './shared/audio-timer';
+import { TIMER_RESET_KEY, readTimerResetHours } from './shared/timer-reset';
 import {
   COOLDOWN_KEY,
   COOLDOWN_VISITS_KEY,
@@ -46,6 +47,7 @@ import {
 let timer: SiteTimer | null = null;
 let schedule = readSchedule(undefined);
 let keepTimerForAudio = false;
+let timerResetHours = 0;
 let work: Promise<unknown> = Promise.resolve();
 
 // Cached copy of the stored blacklist; cleared whenever the options page saves a new one.
@@ -58,6 +60,7 @@ function loadBlacklist(): Promise<void> {
       SUBREDDITS_KEY,
       SCHEDULE_KEY,
       KEEP_TIMER_FOR_AUDIO_KEY,
+      TIMER_RESET_KEY,
     ])
     .then((values) => {
       setBlacklist(readBlacklist(values[BLACKLIST_KEY]));
@@ -69,6 +72,7 @@ function loadBlacklist(): Promise<void> {
       keepTimerForAudio = readKeepTimerForAudio(
         values[KEEP_TIMER_FOR_AUDIO_KEY],
       );
+      timerResetHours = readTimerResetHours(values[TIMER_RESET_KEY]);
     })
     .catch((error: unknown) => {
       blacklistLoad = null;
@@ -136,6 +140,7 @@ async function loadTimer() {
       activeTabId: null,
       activeSince: null,
       ...(saved?.locked && { locked: true }),
+      usedAt: saved?.usedAt,
     };
   }
 }
@@ -146,6 +151,7 @@ async function persistTimer() {
     siteTimer: {
       remainingMs: timer!.remainingMs,
       ...(timer!.locked && { locked: true }),
+      usedAt: timer!.usedAt,
     },
   });
 }
@@ -252,6 +258,15 @@ async function reconcile() {
   await loadBlacklist();
   await loadTimer();
   const now = Date.now();
+  // Time saved before usedAt existed starts its wait now.
+  if (timer!.activeSince !== null) timer!.usedAt = now;
+  const usedAt = (timer!.usedAt ??= now);
+  const resetAt = usedAt + timerResetHours * 3600000;
+  if (timerResetHours && timer!.remainingMs > 0 && now >= resetAt) {
+    // The visit ended when the wait did, even if Chrome was closed then.
+    await endVisit(resetAt);
+    timer = { remainingMs: 0, activeTabId: null, activeSince: null };
+  }
   const before = timer!.remainingMs;
   timer = settleTimer(timer!, now);
   const [tabs, focusedWindow] = await Promise.all([
@@ -332,7 +347,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
       !changes[CHANNELS_KEY] &&
       !changes[SUBREDDITS_KEY] &&
       !changes[SCHEDULE_KEY] &&
-      !changes[KEEP_TIMER_FOR_AUDIO_KEY])
+      !changes[KEEP_TIMER_FOR_AUDIO_KEY] &&
+      !changes[TIMER_RESET_KEY])
   )
     return;
   blacklistLoad = null;
@@ -446,6 +462,7 @@ chrome.runtime.onMessage.addListener(
           activeTabId: null,
           activeSince: null,
           ...(lockIn.on && { locked: true }),
+          usedAt: Date.now(),
         };
         await persistTimer();
         await chrome.storage.local.set({

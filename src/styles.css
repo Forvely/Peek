@@ -467,7 +467,7 @@ button:hover {
   width: 18px;
   height: 18px;
   /* A spring: overshoots a little, then settles. */
-  transition: transform 0.6s cubic-bezier(0.34, 1.48, 0.64, 1);
+  transition: transform 0.6s cubic-bezier(0.34, 1.2, 0.64, 1);
 }
 .advanced-toggle[aria-expanded='true'] svg {
   transform: rotate(90deg);
@@ -488,6 +488,14 @@ button:hover {
     height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
     padding 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
     margin-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The YouTube and Reddit dropdowns inside Advanced settings. */
+.advanced .advanced-toggle {
+  margin-left: 0;
+}
+/* Keeps the last child's margin inside, so the height doesn't jump at the end. */
+.advanced .advanced {
+  overflow: hidden;
 }
 .advanced.collapsed,
 .method-config.collapsed {
@@ -533,28 +541,28 @@ button:hover {
     transform 0.3s ease,
     background 0.4s ease;
 }
-/* A real spring: past its spot by about 2px, back by about 0.5px, then still.
+/* A real spring: past its spot by about 1px, then still.
    The fade is quick so each child is fully visible while it bounces. */
 .advanced > *,
 .method-config > * {
   transition:
-    opacity 0.15s ease,
-    transform 0.55s
+    opacity 0.1s ease,
+    transform 0.37s
       linear(
         0,
         0.18 4%,
         0.56 10%,
         0.97 18%,
-        1.105 24%,
-        1.128 28%,
-        1.09 34%,
-        1.008 44%,
-        0.97 52%,
-        0.985 62%,
-        1.004 75%,
+        1.04 24%,
+        1.055 28%,
+        1.04 34%,
+        1.005 44%,
+        0.99 52%,
+        0.995 62%,
+        1 75%,
         1
       );
-  transition-delay: calc(var(--i, 0) * 60ms + 60ms);
+  transition-delay: calc(var(--i, 0) * 40ms + 40ms);
 }
 .advanced.collapsed > *,
 .method-config.collapsed > * {

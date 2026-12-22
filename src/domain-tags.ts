@@ -78,7 +78,7 @@ export async function mountDomainTags(): Promise<void> {
 
   const removeDomain = (domain: string) => {
     domains = domains.filter((item) => item !== domain);
-    message.textContent = `Removed ${domain}.`;
+    message.textContent = '';
     render();
     void save();
     void releaseAccess(domain);

@@ -99,143 +99,190 @@
           Advanced settings
         </button>
         <div id="advanced" class="advanced" hidden>
-          <section class="channels" aria-labelledby="channels-title" hidden>
-            <h3 id="channels-title">Allowed YouTube channels</h3>
-            <p class="hint">
-              Videos from these channels stay open while the rest of YouTube is
-              blocked, and they don't use your time. Open the channel on
-              YouTube, copy the link from the address bar and paste it here, for
-              example
-              <a
-                href="https://www.youtube.com/@lagrangebuilds"
-                target="_blank"
-                rel="noopener noreferrer"
-                ><code>https://www.youtube.com/@lagrangebuilds</code></a
-              >. A link to one of the channel's videos works too.
-            </p>
-            <label class="visually-hidden" for="channel-input">Channels</label>
-            <div class="domain-field allow-field">
-              <ul
-                class="domain-tags allow-tags"
-                aria-label="Allowed channels"
-              ></ul>
-              <input
-                id="channel-input"
-                type="text"
-                placeholder="Paste a channel link and press Enter"
-                autocomplete="off"
-                spellcheck="false"
-                disabled
-              />
-            </div>
-            <p class="domain-message allow-message" role="status"></p>
-            <p class="hint">
-              You can also open the Peek popup while you're watching a video and
-              press <strong>Always allow this channel</strong>.
-            </p>
-            <div
-              class="yt-cleanup"
-              role="group"
-              aria-labelledby="yt-cleanup-title"
+          <section class="channels" aria-labelledby="youtube-toggle" hidden>
+            <button
+              type="button"
+              class="advanced-toggle"
+              id="youtube-toggle"
+              aria-expanded="false"
+              aria-controls="youtube-settings"
             >
-              <p class="config-label" id="yt-cleanup-title">Hide on YouTube</p>
-              <div class="switch-row">
-                <div>
-                  <p class="switch-label" id="yt-shorts-label">Hide Shorts</p>
-                  <p class="hint" id="yt-shorts-hint">
-                    Removes Shorts from feeds, search, the menu and channel
-                    pages. Shorts links open in the normal player.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="switch"
-                  role="switch"
-                  data-key="ytHideShorts"
-                  aria-checked="false"
-                  aria-labelledby="yt-shorts-label"
-                  aria-describedby="yt-shorts-hint"
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+              YouTube
+            </button>
+            <div id="youtube-settings" class="advanced" hidden>
+              <h3 id="channels-title">Allowed YouTube channels</h3>
+              <p class="hint">
+                Videos from these channels don't use your time while the rest of
+                YouTube does. Open the channel on YouTube, copy the link from
+                the address bar and paste it here, for example
+                <a
+                  href="https://www.youtube.com/@lagrangebuilds"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >(<code>https://www.youtube.com/@lagrangebuilds</code>)</a
+                >. A link to one of the channel's videos works too.
+              </p>
+              <label class="visually-hidden" for="channel-input"
+                >Channels</label
+              >
+              <div class="domain-field allow-field">
+                <ul
+                  class="domain-tags allow-tags"
+                  aria-label="Allowed channels"
+                ></ul>
+                <input
+                  id="channel-input"
+                  type="text"
+                  placeholder="Paste a channel link and press Enter"
+                  autocomplete="off"
+                  spellcheck="false"
                   disabled
-                >
-                  <span class="thumb"></span>
-                </button>
+                />
               </div>
-              <div class="switch-row">
-                <div>
-                  <p class="switch-label" id="yt-home-label">Hide home feed</p>
-                  <p class="hint" id="yt-home-hint">
-                    The YouTube front page shows no recommended videos.
-                  </p>
+              <p class="domain-message allow-message" role="status"></p>
+              <p class="hint">
+                You can also open the Peek popup while you're watching a video
+                and press <strong>Always allow this channel</strong>.
+              </p>
+              <div
+                class="yt-cleanup"
+                role="group"
+                aria-labelledby="yt-cleanup-title"
+              >
+                <p class="config-label" id="yt-cleanup-title">
+                  Hide on YouTube
+                </p>
+                <div class="switch-row">
+                  <div>
+                    <p class="switch-label" id="yt-shorts-label">Hide Shorts</p>
+                    <p class="hint" id="yt-shorts-hint">
+                      Removes Shorts from feeds, search, the menu and channel
+                      pages. Shorts links open in the normal player.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="switch"
+                    role="switch"
+                    data-key="ytHideShorts"
+                    aria-checked="false"
+                    aria-labelledby="yt-shorts-label"
+                    aria-describedby="yt-shorts-hint"
+                    disabled
+                  >
+                    <span class="thumb"></span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  class="switch"
-                  role="switch"
-                  data-key="ytHideHomeFeed"
-                  aria-checked="false"
-                  aria-labelledby="yt-home-label"
-                  aria-describedby="yt-home-hint"
-                  disabled
-                >
-                  <span class="thumb"></span>
-                </button>
-              </div>
-              <div class="switch-row">
-                <div>
-                  <p class="switch-label" id="yt-sidebar-label">
-                    Hide video sidebar
-                  </p>
-                  <p class="hint" id="yt-sidebar-hint">
-                    No suggested videos next to or under the video you're
-                    watching. Playlists and live chat stay.
-                  </p>
+                <div class="switch-row">
+                  <div>
+                    <p class="switch-label" id="yt-home-label">
+                      Hide home feed
+                    </p>
+                    <p class="hint" id="yt-home-hint">
+                      The YouTube front page shows no recommended videos.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="switch"
+                    role="switch"
+                    data-key="ytHideHomeFeed"
+                    aria-checked="false"
+                    aria-labelledby="yt-home-label"
+                    aria-describedby="yt-home-hint"
+                    disabled
+                  >
+                    <span class="thumb"></span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  class="switch"
-                  role="switch"
-                  data-key="ytHideSidebar"
-                  aria-checked="false"
-                  aria-labelledby="yt-sidebar-label"
-                  aria-describedby="yt-sidebar-hint"
-                  disabled
-                >
-                  <span class="thumb"></span>
-                </button>
+                <div class="switch-row">
+                  <div>
+                    <p class="switch-label" id="yt-sidebar-label">
+                      Hide video sidebar
+                    </p>
+                    <p class="hint" id="yt-sidebar-hint">
+                      No suggested videos next to or under the video you're
+                      watching. Playlists and live chat stay.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="switch"
+                    role="switch"
+                    data-key="ytHideSidebar"
+                    aria-checked="false"
+                    aria-labelledby="yt-sidebar-label"
+                    aria-describedby="yt-sidebar-hint"
+                    disabled
+                  >
+                    <span class="thumb"></span>
+                  </button>
+                </div>
               </div>
             </div>
           </section>
-          <section class="subreddits" aria-labelledby="subreddits-title" hidden>
-            <h3 id="subreddits-title">Allowed subreddits</h3>
-            <p class="hint">
-              These subreddits stay open while the rest of Reddit is blocked,
-              and they don't use your time. Open the subreddit on Reddit, copy
-              the link from the address bar and paste it here, for example
-              <code>https://www.reddit.com/r/learnprogramming</code>. A link to
-              a post in it, or <code>r/learnprogramming</code>, works too.
-            </p>
-            <label class="visually-hidden" for="subreddit-input"
-              >Subreddits</label
+          <section class="subreddits" aria-labelledby="reddit-toggle" hidden>
+            <button
+              type="button"
+              class="advanced-toggle"
+              id="reddit-toggle"
+              aria-expanded="false"
+              aria-controls="reddit-settings"
             >
-            <div class="domain-field allow-field">
-              <ul
-                class="domain-tags allow-tags"
-                aria-label="Allowed subreddits"
-              ></ul>
-              <input
-                id="subreddit-input"
-                type="text"
-                placeholder="Paste a subreddit link and press Enter"
-                autocomplete="off"
-                spellcheck="false"
-                disabled
-              />
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+              Reddit
+            </button>
+            <div id="reddit-settings" class="advanced" hidden>
+              <h3 id="subreddits-title">Allowed subreddits</h3>
+              <p class="hint">
+                These subreddits don't use your time while the rest of Reddit
+                does. Open the subreddit on Reddit, copy the link from the
+                address bar and paste it here, for example
+                (<code>https://www.reddit.com/r/learnprogramming</code>). A link
+                to a post in it, or <code>r/learnprogramming</code>, works too.
+              </p>
+              <label class="visually-hidden" for="subreddit-input"
+                >Subreddits</label
+              >
+              <div class="domain-field allow-field">
+                <ul
+                  class="domain-tags allow-tags"
+                  aria-label="Allowed subreddits"
+                ></ul>
+                <input
+                  id="subreddit-input"
+                  type="text"
+                  placeholder="Paste a subreddit link and press Enter"
+                  autocomplete="off"
+                  spellcheck="false"
+                  disabled
+                />
+              </div>
+              <p class="domain-message allow-message" role="status"></p>
+              <p class="hint">
+                You can also open the Peek popup while you're in the subreddit
+                and press <strong>Always allow this subreddit</strong>.
+              </p>
             </div>
-            <p class="domain-message allow-message" role="status"></p>
-            <p class="hint">
-              You can also open the Peek popup while you're in the subreddit and
-              press <strong>Always allow this subreddit</strong>.
-            </p>
           </section>
           <section class="audio-settings" aria-labelledby="audio-title">
             <h3 id="audio-title">Audio</h3>
@@ -368,9 +415,37 @@
               d="M19.64 9.64 L22.29 9.91 L22.29 14.09 L19.64 14.36 L19.08 15.73 L20.75 17.80 L17.80 20.75 L15.73 19.08 L14.36 19.64 L14.09 22.29 L9.91 22.29 L9.64 19.64 L8.27 19.08 L6.20 20.75 L3.25 17.80 L4.92 15.73 L4.36 14.36 L1.71 14.09 L1.71 9.91 L4.36 9.64 L4.92 8.27 L3.25 6.20 L6.20 3.25 L8.27 4.92 L9.64 4.36 L9.91 1.71 L14.09 1.71 L14.36 4.36 L15.73 4.92 L17.80 3.25 L20.75 6.20 L19.08 8.27 Z M15.2 12 A3.2 3.2 0 1 0 8.8 12 A3.2 3.2 0 1 0 15.2 12 Z"
             />
           </svg>
-          Days, hours and late night
+          Advanced settings
         </button>
         <div id="timer-advanced" class="advanced" hidden>
+          <section class="timer-reset" aria-labelledby="timer-reset-title">
+            <h3 id="timer-reset-title">Clear unused time</h3>
+            <p class="hint">
+              Time left from a visit is cleared once you've been away from
+              blocked sites for this long, even with your browser closed.
+            </p>
+            <ul class="minute-presets" aria-label="Clear unused time after">
+              <li>
+                <button type="button" data-hours="0" disabled>Never</button>
+              </li>
+              <li>
+                <button type="button" data-hours="1" disabled>1 hour</button>
+              </li>
+              <li>
+                <button type="button" data-hours="3" disabled>3 hours</button>
+              </li>
+              <li>
+                <button type="button" data-hours="6" disabled>6 hours</button>
+              </li>
+              <li>
+                <button type="button" data-hours="12" disabled>12 hours</button>
+              </li>
+              <li>
+                <button type="button" data-hours="24" disabled>1 day</button>
+              </li>
+            </ul>
+            <p class="domain-message timer-reset-message" role="status"></p>
+          </section>
           <section aria-labelledby="days-title">
             <h3 id="days-title">Days</h3>
             <p class="hint">Peek blocks sites only on the days you pick.</p>

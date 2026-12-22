@@ -2,6 +2,7 @@ import './styles.css';
 import { mountDomainTags } from './domain-tags';
 import { mountAdvancedSettings } from './advanced-settings';
 import { mountTimerLength } from './timer-length-setting';
+import { mountTimerReset } from './timer-reset-setting';
 import { mountSchedule } from './schedule-setting';
 import { mountLateNight } from './late-night-setting';
 import { mountSaveTabSettings } from './save-tabs-setting';
@@ -105,6 +106,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 void initTheme();
 void mountDomainTags();
 void mountTimerLength();
+void mountTimerReset();
 void mountSchedule();
 void mountLateNight();
 void mountAdvancedSettings();

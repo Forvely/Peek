@@ -2,8 +2,10 @@ export interface SiteTimer {
   remainingMs: number;
   activeTabId: number | null;
   activeSince: number | null;
-  // A lock-in session: the timer can't be cleared until it runs out.
+  // A lock-in session: can't be cleared by hand until it runs out.
   locked?: true;
+  // When the time was last granted or counting down (ms).
+  usedAt?: number;
 }
 
 export function settleTimer(timer: SiteTimer, now: number): SiteTimer {
@@ -37,5 +39,6 @@ export function readTimer(value: unknown): SiteTimer | null {
         ? timer.activeSince
         : null,
     ...(timer.locked === true && { locked: true }),
+    ...(Number.isFinite(timer.usedAt) && { usedAt: timer.usedAt }),
   };
 }

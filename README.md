@@ -12,7 +12,7 @@ At zero, the blocked tabs are closed and saved as a group that the popup's **Sav
 
 Under the blocked websites card's **Advanced settings**, **Keep the timer going while a blocked tab plays audio** (off by default, stored as `keepTimerForAudio`) lets a blocked tab that is playing sound keep the timer running after you switch to another tab or app. Muted tabs don't count. An alarm wakes the worker when the time runs out, since a background tab doesn't poll the timer.
 
-Under the timer card's **Advanced settings** you can limit blocking to certain days and hours. Outside them every site opens as usual and no time is used. **Late night** (on by default, 23:00 to 05:00, stored as `lateNight`) makes the block page lead with a reminder to drink some water and go to bed during those hours.
+Under the timer card's **Advanced settings**, **Clear unused time** (never by default, stored as `timerResetHours`) ends a visit once its leftover time has gone unused for 1 to 24 hours, including time with the browser closed. This also ends a lock-in session. There you can also limit blocking to certain days and hours. Outside them every site opens as usual and no time is used. **Late night** (on by default, 23:00 to 05:00, stored as `lateNight`) makes the block page lead with a reminder to drink some water and go to bed during those hours.
 
 The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page keeps the time left, and time with the browser closed is not charged. No absolute deadline is stored.
 
@@ -45,7 +45,7 @@ The blocked domains are edited on the options page and saved in `chrome.storage.
 
 ## Allowed channels and subreddits
 
-Under **Advanced settings** on the options page you can allow single YouTube channels and subreddits while their site stays blocked. Each list appears only while youtube.com or reddit.com is blocked. Paste a channel link, a video link, or an `@handle`; paste a subreddit link or `r/name`. The popup also offers **Always allow this channel** or **Always allow this subreddit** on a matching page.
+Under **Advanced settings** on the options page you can allow single YouTube channels and subreddits while their site stays blocked. Each site has its own dropdown there, shown only while youtube.com or reddit.com is blocked. Paste a channel link, a video link, or an `@handle`; paste a subreddit link or `r/name`. The popup also offers **Always allow this channel** or **Always allow this subreddit** on a matching page.
 
 Subreddits are matched from the URL alone. Channels are matched by looking up a video's channel through YouTube's public oEmbed endpoint, which needs no API key. The lists are stored under the `channels` and `subreddits` keys.
 

@@ -71,6 +71,7 @@ const { SAVED_TABS_KEY, readSaveTabSettings, readSavedTabs, timeAgo } =
 const lockIn = await load('src/shared/lock-in.ts');
 const cooldown = await load('src/shared/cooldown.ts');
 const audioTimer = await load('src/shared/audio-timer.ts');
+const timerReset = await load('src/shared/timer-reset.ts');
 const backgroundSource =
   (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
   (await source('src/background.ts')).replace(/^import[\s\S]*?;\s*/gm, '');
@@ -222,6 +223,7 @@ async function harness({
     ...lockIn,
     ...cooldown,
     ...audioTimer,
+    ...timerReset,
     today: () => '2026-1-2',
     getChannel: async () => ({ handle: 'test', name: 'Test' }),
     // Stubbed so tests never reach YouTube; the real lookup is in blacklist.ts.
@@ -584,6 +586,47 @@ test('refresh and worker restart preserve time; browser restart pauses offline t
     tabs: app.state.tabs,
   });
   assert.equal((await restarted.poll()).remainingMs, 285000);
+});
+
+test('unused time is cleared after the chosen hours, also with the browser closed', async () => {
+  const hour = 3600000;
+  assert.equal(timerReset.readTimerResetHours(undefined), 0);
+  assert.equal(timerReset.readTimerResetHours(2), 0);
+  const app = await harness({ local: { timerResetHours: 1 } });
+  await app.start(3 * hour);
+  // Time spent on a blocked site is not time away.
+  app.state.tabs[0].url = 'https://youtube.com/';
+  await app.poll();
+  app.state.now += 2 * hour;
+  assert.equal((await app.poll()).remainingMs, hour);
+  const leftAt = app.state.now;
+  app.state.focused = false;
+  await app.poll();
+  app.state.now = leftAt + hour - 1;
+  assert.equal((await app.poll()).remainingMs, hour);
+
+  const reopen = (local) =>
+    harness({
+      local: { ...structuredClone(app.state.local), ...local },
+      now: leftAt + 24 * hour,
+      tabs: [{ id: 1, windowId: 1, active: true, url: 'https://youtube.com/' }],
+    });
+  const kept = await reopen({ timerResetHours: 0 });
+  assert.equal((await kept.poll()).remainingMs, hour);
+  const cleared = await reopen({});
+  assert.equal((await cleared.poll()).remainingMs, 0);
+  assert.equal(cleared.state.redirects.length, 1);
+  // A cooldown counts from when the time was cleared, not from reopening.
+  assert.deepEqual(cleared.state.local.cooldownVisits, {
+    running: false,
+    ended: leftAt + hour,
+  });
+
+  // Still open: the minute alarm clears it without a visit to a blocked site.
+  app.state.now = leftAt + hour;
+  app.chrome.alarms.onAlarm.fire({ name: 'schedule' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.state.local.siteTimer.remainingMs, 0);
 });
 
 test('whitelist matches the channel on every YouTube host', async () => {
