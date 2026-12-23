@@ -1,6 +1,6 @@
 import { minutesLabel } from './shared/timer-length';
 
-// Block page side of Lock-in session: pills to pick the visit's length, shown
+// Block page side of Lock-in session: bars to pick the visit's length, shown
 // above Continue. Starts on the shortest; returns it and reports each new pick.
 export function mountLockInPicker(
   continueButton: HTMLElement,
@@ -12,25 +12,25 @@ export function mountLockInPicker(
   const label = document.createElement('p');
   label.id = 'lock-in-label';
   label.textContent = 'How long is this visit?';
-  const list = document.createElement('ul');
-  list.className = 'minute-presets';
-  list.setAttribute('aria-labelledby', label.id);
+  const bars = document.createElement('div');
+  bars.className = 'length-bars';
+  bars.setAttribute('role', 'radiogroup');
+  bars.setAttribute('aria-labelledby', label.id);
   for (const minutes of choices) {
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.textContent = `${minutes} min`;
-    pill.setAttribute('aria-label', minutesLabel(minutes));
-    pill.setAttribute('aria-pressed', String(minutes === choices[0]));
-    pill.addEventListener('click', () => {
-      for (const other of list.querySelectorAll('button'))
-        other.setAttribute('aria-pressed', String(other === pill));
-      onPick(minutes);
-    });
-    const item = document.createElement('li');
-    item.append(pill);
-    list.append(item);
+    const choice = document.createElement('label');
+    choice.style.setProperty('--minutes', String(minutes));
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'visit-length';
+    radio.setAttribute('aria-label', minutesLabel(minutes));
+    radio.checked = minutes === choices[0];
+    radio.addEventListener('change', () => onPick(minutes));
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    choice.append(radio, bar, `${minutes} min`);
+    bars.append(choice);
   }
-  field.append(label, list);
+  field.append(label, bars);
   continueButton.before(field);
   return choices[0]!;
 }

@@ -29,7 +29,7 @@ export function mountSavedPill(): void {
   const typing = () =>
     document.activeElement instanceof HTMLTextAreaElement ||
     (document.activeElement instanceof HTMLInputElement &&
-      document.activeElement.type !== 'checkbox');
+      !['checkbox', 'radio'].includes(document.activeElement.type));
 
   const hide = () => {
     clearTimeout(hideTimer);

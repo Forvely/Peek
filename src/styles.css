@@ -436,10 +436,17 @@ button:hover {
   margin: 0 0 14px;
   font-size: 14px;
 }
+.hint strong {
+  color: light-dark(#0e1210, #eef3e2);
+}
 .hint code {
   font-size: 13px;
   overflow-wrap: anywhere;
   color: light-dark(#3b4a00, #ddf58a);
+}
+.hint a,
+.hint a code {
+  color: light-dark(#4d6300, #c8f031);
 }
 .hint:empty {
   display: none;
@@ -483,15 +490,12 @@ button:hover {
 .method-config {
   interpolate-size: allow-keywords;
   height: auto;
-  overflow: clip;
+  /* Only up and down: the dropdown buttons reach a little past the left edge. */
+  overflow: visible clip;
   transition:
     height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
     padding 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
     margin-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-/* The YouTube, Reddit and Instagram dropdowns inside Advanced settings. */
-.advanced .advanced-toggle {
-  margin-left: 0;
 }
 /* Keeps the last child's margin inside, so the height doesn't jump at the end. */
 .advanced .advanced {
@@ -770,9 +774,6 @@ button.saved-info {
 }
 
 /* Time per visit: a big minutes readout, like the popup's countdown, with − and +. */
-.timer-length .hint strong {
-  color: light-dark(#0e1210, #eef3e2);
-}
 .minutes-dial {
   display: flex;
   align-items: center;
@@ -914,7 +915,7 @@ button.saved-info {
 }
 .schedule-ranges input {
   width: auto;
-  height: 28px;
+  height: 21px;
   padding: 0 4px;
   border: 0;
   border-radius: 6px;
@@ -923,9 +924,20 @@ button.saved-info {
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
+.schedule-ranges input::-webkit-calendar-picker-indicator {
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  padding: 0;
+}
 /* The late-night hours have no remove button, so pad both ends alike. */
 .late-night-hours {
-  margin-top: 10px;
+  margin: 10px 0 0;
+}
+/* Last in its card: no gap below until there is a message. */
+.late-night-message:empty {
+  min-height: 0;
+  margin: 0;
 }
 .late-night-hours li {
   padding-right: 10px;
@@ -937,8 +949,8 @@ button.saved-info {
 .schedule-ranges button {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border-radius: 50%;
   background: transparent;
@@ -961,8 +973,9 @@ button.saved-info {
 .schedule-ranges button:hover {
   background: light-dark(#dde9b0, #333c22);
 }
+/* As much room below as the settings with a status line. */
 .schedule-days {
-  margin-bottom: 14px;
+  margin-bottom: 29px;
 }
 
 /* Saved-tabs switches in the Domains advanced settings. */
@@ -973,14 +986,7 @@ button.saved-info {
 }
 /* Cleanup switches for YouTube, under the allowed channels. */
 .yt-cleanup {
-  padding-top: 20px;
-  padding-bottom: 20px;
-  padding: 16px;
-  border-radius: 10px;
-  background: light-dark(#f1f5e1, #1e2515);
-}
-.yt-cleanup .switch-row .hint {
-  margin-bottom: 8px;
+  margin-top: 24px;
 }
 
 .switch-row {
@@ -1041,9 +1047,6 @@ button.saved-info {
 }
 
 /* Blocking methods: one switch row per method, its settings in an inset panel. */
-.methods .hint strong {
-  color: light-dark(#0e1210, #eef3e2);
-}
 .method-list {
   margin: 4px 0 0;
   padding: 0;
@@ -1080,15 +1083,11 @@ button.saved-info {
   font-weight: 600;
   color: inherit;
 }
-.config-note {
+/* .card keeps this above ".card p", which zeroes the top margin. */
+.card .config-note {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.5;
-}
-.method-config .minute-presets button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  text-decoration: line-through;
 }
 /* Two options, one always picked: radios drawn as a track with a sliding thumb. */
 .segmented {
@@ -1171,6 +1170,13 @@ button.saved-info {
     animation: none;
   }
 }
+/* The usual pill colour disappears on the tinted panel. */
+.method-config .minute-presets button:not([aria-pressed='true']) {
+  background: light-dark(#dbe4bf, #323c20);
+}
+.method-config .minute-presets button:not([aria-pressed='true']):hover {
+  background: light-dark(#cbd6a8, #414e2a);
+}
 .config-text {
   display: block;
   width: 100%;
@@ -1187,6 +1193,98 @@ button.saved-info {
   outline: none;
   border-color: light-dark(#4d6300, #c8f031);
   box-shadow: 0 0 0 1px light-dark(#4d6300, #c8f031);
+}
+
+/* Lock-in lengths: the logo's bars, taller for longer visits. Checkboxes here,
+   radios on the block page. */
+.length-bars {
+  --scale: 1;
+  display: flex;
+  align-items: flex-end;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* Lines the first length up with the text above; narrower, the bars close up. */
+@media (min-width: 540px) {
+  .length-bars {
+    margin-left: calc(-15px * var(--scale));
+  }
+}
+.length-bars label {
+  position: relative;
+  flex: 0 1 calc(62px * var(--scale));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 8px;
+  color: light-dark(#5a6150, #a6ae96);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.length-bars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+/* Square root, so 1 minute stays visible next to 30. */
+.length-bars .bar {
+  position: relative;
+  width: calc(22px * var(--scale));
+  height: calc(
+    (22px + 70px * sqrt(min(var(--minutes), 30) / 30)) * var(--scale)
+  );
+  border-radius: 999px;
+  background: light-dark(#dbe4bf, #323c20);
+  overflow: hidden;
+}
+.length-bars .bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: light-dark(#0e1210, #c8f031);
+  translate: 0 101%;
+}
+.length-bars label:hover .bar {
+  background: light-dark(#cbd6a8, #414e2a);
+}
+.length-bars :checked + .bar::before {
+  translate: 0;
+}
+/* Only fills on a pick, not when the saved lengths load. */
+.length-bars:focus-within .bar::before {
+  transition: translate 0.4s cubic-bezier(0.75, 0, 0.15, 1);
+}
+.length-bars label:has(:checked) {
+  color: light-dark(#0e1210, #eef3e2);
+  font-weight: 600;
+}
+.length-bars label:has(:focus-visible) {
+  outline: 3px solid light-dark(#4d6300, #c8f031);
+  outline-offset: 3px;
+}
+/* Longer than the time per visit: an empty outline, picked or not. */
+.length-bars label:has(:disabled) {
+  color: light-dark(#8d9680, #6d765c);
+  font-weight: 400;
+  cursor: not-allowed;
+}
+.length-bars label :disabled + .bar {
+  border: 1.5px dashed light-dark(#b9c49b, #4a5533);
+  background: none;
+}
+.length-bars :disabled + .bar::before {
+  content: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .length-bars:focus-within .bar::before {
+    transition: none;
+  }
 }
 
 /* A compact version of the minutes dial. */
@@ -1260,42 +1358,44 @@ button.saved-info {
   background: light-dark(#0e1210, #c8f031);
 }
 
-/* Forced wait: one bar per visit, each as tall as its wait. */
+/* Forced wait: one bar per visit, taller for longer waits. Same bars as
+   the lock-in lengths, but only for reading. */
 .wait-ladder {
   margin: 0;
 }
 .wait-ladder ol {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: end;
-  gap: 6px;
+  display: flex;
   height: 116px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* Same columns as the lock-in lengths. */
+@media (min-width: 540px) {
+  .wait-ladder ol {
+    margin-left: -15px;
+  }
+}
 .wait-ladder li {
+  flex: 0 1 62px;
   display: flex;
-  flex-direction: column-reverse;
-  align-items: stretch;
-  gap: 6px;
-  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
 }
 .wait-ladder .rung {
   align-self: center;
-  width: min(100%, 22px);
-  height: calc(var(--h, 1) * (100% - 24px));
-  min-height: 22px;
+  width: 22px;
+  /* 28px is the label; 22px keeps the shortest bar round. */
+  height: calc(22px + var(--h, 1) * (100% - 50px));
   border-radius: 999px;
-  background: #c8f031;
+  background: light-dark(#0e1210, #c8f031);
   transition: height 0.3s ease;
-}
-.wait-ladder li:first-child .rung {
-  background: light-dark(#0e1210, #eef3e2);
 }
 .wait-ladder b {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
@@ -1377,10 +1477,6 @@ button.saved-info {
   font-size: 22px;
   line-height: 1.4;
 }
-.blocked .minute-presets button {
-  padding: 7px 16px;
-  font-size: 17px;
-}
 .blocked button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
@@ -1389,7 +1485,12 @@ button.saved-info {
 /* Lock-in session length picker on the block page. */
 .blocked .lock-in {
   display: grid;
-  gap: 10px;
+  gap: 14px;
+  width: 100%;
+}
+.blocked .length-bars {
+  --scale: 1.3;
+  font-size: 16px;
 }
 .popup #clear-timer:disabled {
   opacity: 0.4;

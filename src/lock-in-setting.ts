@@ -1,7 +1,7 @@
 import { LOCK_IN_KEY, readLockIn } from './shared/lock-in';
 
 // Saves the Lock-in session controls. blocking-methods.ts already makes the
-// switch and pills react and caps the lengths; this loads and stores them.
+// switch react and caps the lengths; this loads and stores them.
 export async function mountLockIn(): Promise<void> {
   const sw = document.querySelector<HTMLButtonElement>(
     '[aria-controls="m-lock-config"]',
@@ -10,7 +10,7 @@ export async function mountLockIn(): Promise<void> {
   const lengths = document.querySelector<HTMLElement>('[data-lock-lengths]');
   if (!sw || !config || !lengths)
     throw new Error('Lock-in session controls are missing.');
-  const pills = lengths.querySelectorAll<HTMLButtonElement>('[data-minutes]');
+  const boxes = [...lengths.querySelectorAll('input')];
 
   let settings = readLockIn(undefined);
   try {
@@ -25,21 +25,16 @@ export async function mountLockIn(): Promise<void> {
   // Off until the saved state is in, so a click can't land on the default.
   sw.disabled = false;
   config.hidden = !settings.on;
-  for (const pill of pills)
-    pill.setAttribute(
-      'aria-pressed',
-      String(
-        !pill.disabled &&
-          settings.lengths.includes(Number(pill.dataset.minutes)),
-      ),
-    );
+  for (const box of boxes)
+    box.checked = settings.lengths.includes(Number(box.value));
+  lengths.dispatchEvent(new Event('change'));
 
   const save = () => {
     settings = readLockIn({
       on: sw.getAttribute('aria-checked') === 'true',
-      lengths: [...pills]
-        .filter((pill) => pill.getAttribute('aria-pressed') === 'true')
-        .map((pill) => Number(pill.dataset.minutes)),
+      lengths: boxes
+        .filter((box) => box.checked)
+        .map((box) => Number(box.value)),
     });
     chrome.storage.local.set({ [LOCK_IN_KEY]: settings }).catch(console.error);
   };

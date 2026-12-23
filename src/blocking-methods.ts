@@ -23,21 +23,13 @@ export function mountBlockingMethods(): void {
     });
   }
 
-  // Pill groups: one pick (data-choice="single") or several ("multi").
+  // Pill groups: one pick each.
   for (const group of card.querySelectorAll<HTMLElement>('[data-choice]')) {
-    const single = group.dataset.choice === 'single';
     group.addEventListener('click', (event) => {
       const pill = (event.target as Element).closest('button');
       if (!pill || pill.disabled) return;
-      if (single) {
-        for (const other of group.querySelectorAll('button'))
-          other.setAttribute('aria-pressed', String(other === pill));
-      } else {
-        pill.setAttribute(
-          'aria-pressed',
-          String(pill.getAttribute('aria-pressed') !== 'true'),
-        );
-      }
+      for (const other of group.querySelectorAll('button'))
+        other.setAttribute('aria-pressed', String(other === pill));
       group.dispatchEvent(new Event('change', { bubbles: true }));
     });
   }
@@ -206,21 +198,23 @@ export function mountBlockingMethods(): void {
   });
 
   // Lock-in session: lengths longer than the time per visit can't be picked.
+  // They keep their tick, so raising the time brings them back.
   const lengths = card.querySelector<HTMLElement>('[data-lock-lengths]');
   const cap = card.querySelector<HTMLElement>('.lock-cap');
   const minutesInput =
     document.querySelector<HTMLInputElement>('#timer-minutes');
   const capLengths = () => {
+    if (!lengths || !cap) return;
     const limit = Number(minutesInput?.value) || 5;
-    for (const pill of lengths?.querySelectorAll<HTMLButtonElement>('button') ??
-      []) {
-      const over = Number(pill.dataset.minutes) > limit;
-      pill.disabled = over;
-      if (over) pill.setAttribute('aria-pressed', 'false');
-    }
-    if (cap)
-      cap.textContent = `A session can't be longer than your time per visit, ${limit} min.`;
+    const boxes = [...lengths.querySelectorAll('input')];
+    for (const box of boxes) box.disabled = Number(box.value) > limit;
+    if (!boxes.some((box) => box.checked && !box.disabled))
+      cap.textContent = `None picked, so the block page offers your full ${limit} min.`;
+    else if (boxes.some((box) => box.disabled))
+      cap.textContent = `Your time per visit is ${limit} min, so longer lengths are off.`;
+    else cap.textContent = 'Pick as many as you like.';
   };
   minutesInput?.addEventListener('input', capLengths);
+  lengths?.addEventListener('change', capLengths);
   capLengths();
 }
