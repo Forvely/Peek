@@ -489,7 +489,7 @@ button:hover {
     padding 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
     margin-top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* The YouTube and Reddit dropdowns inside Advanced settings. */
+/* The YouTube, Reddit and Instagram dropdowns inside Advanced settings. */
 .advanced .advanced-toggle {
   margin-left: 0;
 }
@@ -971,16 +971,18 @@ button.saved-info {
   padding-top: 24px;
   border-top: 1px solid light-dark(#d6dec0, #333c22);
 }
-/* YouTube cleanup switches: one inset group under the allowed channels. */
+/* Cleanup switches for YouTube, under the allowed channels. */
 .yt-cleanup {
-  margin-top: 18px;
-  padding: 14px 16px 16px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  padding: 16px;
   border-radius: 10px;
   background: light-dark(#f1f5e1, #1e2515);
 }
 .yt-cleanup .switch-row .hint {
   margin-bottom: 8px;
 }
+
 .switch-row {
   display: flex;
   align-items: flex-start;
@@ -1088,6 +1090,87 @@ button.saved-info {
   cursor: not-allowed;
   text-decoration: line-through;
 }
+/* Two options, one always picked: radios drawn as a track with a sliding thumb. */
+.segmented {
+  --slide: 0.4s cubic-bezier(0.75, 0, 0.15, 1);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 10px;
+  background: light-dark(#dfe7c6, #10140c);
+}
+.segmented::before {
+  content: '';
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: 7px;
+  background: #c8f031;
+}
+.segmented:has(label:last-child :checked)::before {
+  translate: 100%;
+}
+/* Only slides on a pick, not when the saved choice loads. */
+.segmented:focus-within::before {
+  transition: translate var(--slide);
+}
+.segmented:focus-within label {
+  transition: color var(--slide);
+}
+/* Smears the thumb while it moves fastest, about halfway. */
+.segmented.sliding::before {
+  animation: segmented-smear 0.4s;
+}
+@keyframes segmented-smear {
+  0% {
+    animation-timing-function: ease-in;
+  }
+  48% {
+    filter: blur(5px);
+    scale: 1.15 0.8;
+    animation-timing-function: ease-out;
+  }
+}
+.segmented label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: light-dark(#4b5340, #a6ae96);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.segmented label:hover {
+  color: light-dark(#0e1210, #eef3e2);
+}
+.segmented label:has(:checked) {
+  color: #0e1210;
+}
+.segmented label:has(:focus-visible) {
+  outline: 3px solid light-dark(#4d6300, #c8f031);
+  outline-offset: 3px;
+}
+.segmented input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented:focus-within::before,
+  .segmented:focus-within label {
+    transition: none;
+  }
+  .segmented.sliding::before {
+    animation: none;
+  }
+}
 .config-text {
   display: block;
   width: 100%;
@@ -1153,6 +1236,10 @@ button.saved-info {
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+/* Goes up to 200. Always three digits wide, so + stays put while held. */
+[data-type-panel='reason'] .stepper output {
+  width: 3ch;
 }
 .stepper-unit {
   font-size: 14px;

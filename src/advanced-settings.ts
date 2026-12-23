@@ -70,7 +70,8 @@ export async function mountAdvancedSettings(): Promise<void> {
   const panel = document.querySelector<HTMLElement>('#advanced');
   const channels = document.querySelector<HTMLElement>('.channels');
   const subreddits = document.querySelector<HTMLElement>('.subreddits');
-  if (!toggle || !panel || !channels || !subreddits)
+  const instagram = document.querySelector<HTMLElement>('.instagram');
+  if (!toggle || !panel || !channels || !subreddits || !instagram)
     throw new Error('Advanced settings controls are missing.');
 
   mountDisclosure(toggle, panel);
@@ -78,6 +79,7 @@ export async function mountAdvancedSettings(): Promise<void> {
   const sections: [HTMLElement, string][] = [
     [channels, 'https://www.youtube.com/'],
     [subreddits, 'https://www.reddit.com/'],
+    [instagram, 'https://www.instagram.com/'],
   ];
   for (const [section] of sections)
     mountDisclosure(

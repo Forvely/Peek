@@ -1196,3 +1196,49 @@ test('the worker refuses Continue for every blocked site while cooling down', as
   app.state.now = endedAt + 30 * 60000;
   assert.equal((await start()).ok, true);
 });
+
+test('Reels pages go to the Instagram home page only while the switch is on', async () => {
+  const { code } = await transformWithOxc(
+    await source('src/instagram-cleanup.ts'),
+    'instagram-cleanup.ts',
+  );
+  const visit = async (igHideReels, pathname) => {
+    let sentTo = null;
+    const navigation = event();
+    const location = { pathname: '/', replace: (url) => (sentTo = url) };
+    vm.runInNewContext(code, {
+      document: {
+        createElement: () => ({}),
+        documentElement: { append() {}, toggleAttribute() {} },
+      },
+      location,
+      navigation: {
+        addEventListener: (_type, fn) => navigation.addListener(fn),
+      },
+      chrome: {
+        storage: {
+          local: { get: async () => ({ igHideReels }) },
+          onChanged: event(),
+        },
+      },
+      console,
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    // Clicking a link on Instagram changes the URL without a page load.
+    location.pathname = pathname;
+    navigation.fire();
+    return sentTo;
+  };
+  for (const path of [
+    '/reels/DejT62APa5A/',
+    '/reels/',
+    '/reel/DejT62APa5A/',
+    '/some.name/reel/DejT62APa5A/',
+    '/some.name/reels/',
+  ]) {
+    assert.equal(await visit(true, path), '/', path);
+    assert.equal(await visit(undefined, path), null, path);
+  }
+  for (const path of ['/', '/p/DejT62APa5A/', '/reelsfan/', '/direct/inbox/'])
+    assert.equal(await visit(true, path), null, path);
+});

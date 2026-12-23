@@ -1,13 +1,14 @@
-import { YOUTUBE_CLEANUP_KEYS } from './shared/youtube-cleanup';
-
-// The three YouTube cleanup switches in the YouTube advanced settings. Each
-// switch names its storage key in data-key and saves on click.
-export async function mountYoutubeCleanup(): Promise<void> {
+// The cleanup switches in one site's advanced settings. Each switch names its
+// storage key in data-key and saves on click.
+export async function mountCleanup(
+  group: string,
+  keys: readonly string[],
+): Promise<void> {
   const switches = [
-    ...document.querySelectorAll<HTMLButtonElement>('.yt-cleanup .switch'),
+    ...document.querySelectorAll<HTMLButtonElement>(`${group} .switch`),
   ];
-  if (switches.length !== YOUTUBE_CLEANUP_KEYS.length)
-    throw new Error('YouTube cleanup switches are missing.');
+  if (switches.length !== keys.length)
+    throw new Error(`Switches are missing in ${group}.`);
 
   for (const switchEl of switches)
     switchEl.addEventListener('click', async () => {
@@ -33,16 +34,12 @@ export async function mountYoutubeCleanup(): Promise<void> {
   // Follow storage so the switches stay right if changed in another tab.
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    for (const key of YOUTUBE_CLEANUP_KEYS)
+    for (const key of keys)
       if (changes[key]) render({ [key]: changes[key].newValue });
   });
   try {
-    const values = await chrome.storage.local.get([...YOUTUBE_CLEANUP_KEYS]);
-    render(
-      Object.fromEntries(
-        YOUTUBE_CLEANUP_KEYS.map((key) => [key, values[key] ?? false]),
-      ),
-    );
+    const values = await chrome.storage.local.get([...keys]);
+    render(Object.fromEntries(keys.map((key) => [key, values[key] ?? false])));
   } catch (error) {
     console.error(error);
   }

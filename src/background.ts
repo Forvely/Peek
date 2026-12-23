@@ -84,6 +84,7 @@ function loadBlacklist(): Promise<void> {
 // The countdown overlay runs on blacklisted sites the user has granted access to.
 const OVERLAY_ID = 'site-timer-overlay';
 const YOUTUBE_CLEANUP_ID = 'youtube-cleanup';
+const INSTAGRAM_CLEANUP_ID = 'instagram-cleanup';
 let overlaySync: Promise<unknown> = Promise.resolve();
 function syncOverlayScript() {
   overlaySync = overlaySync
@@ -91,7 +92,7 @@ function syncOverlayScript() {
       await loadBlacklist();
       const matches = getBlacklist().flatMap(sitePatterns);
       const registered = await chrome.scripting.getRegisteredContentScripts({
-        ids: [OVERLAY_ID, YOUTUBE_CLEANUP_ID],
+        ids: [OVERLAY_ID, YOUTUBE_CLEANUP_ID, INSTAGRAM_CLEANUP_ID],
       });
       if (registered.length)
         await chrome.scripting.unregisterContentScripts({
@@ -112,6 +113,13 @@ function syncOverlayScript() {
           id: YOUTUBE_CLEANUP_ID,
           matches: sitePatterns('youtube.com'),
           js: ['assets/youtubeCleanup.js'],
+          runAt: 'document_start',
+        });
+      if (getBlacklist().includes('instagram.com'))
+        scripts.push({
+          id: INSTAGRAM_CLEANUP_ID,
+          matches: sitePatterns('instagram.com'),
+          js: ['assets/instagramCleanup.js'],
           runAt: 'document_start',
         });
       if (scripts.length)

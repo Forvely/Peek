@@ -284,6 +284,51 @@
               </p>
             </div>
           </section>
+          <section class="instagram" aria-labelledby="instagram-toggle" hidden>
+            <button
+              type="button"
+              class="advanced-toggle"
+              id="instagram-toggle"
+              aria-expanded="false"
+              aria-controls="instagram-settings"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+              Instagram
+            </button>
+            <div id="instagram-settings" class="advanced" hidden>
+              <div class="switch-row">
+                <div>
+                  <h3 id="instagram-title">Block Reels</h3>
+                  <p class="hint" id="ig-reels-hint">
+                    Removes the Reels tab from the menu and profiles. Reels
+                    links open the Instagram home page instead. You can still
+                    view a reel sent to you.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  data-key="igHideReels"
+                  aria-checked="false"
+                  aria-labelledby="instagram-title"
+                  aria-describedby="ig-reels-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
+            </div>
+          </section>
           <section class="audio-settings" aria-labelledby="audio-title">
             <h3 id="audio-title">Audio</h3>
             <div class="switch-row">
@@ -556,8 +601,8 @@
       <section class="methods card" aria-labelledby="methods-title">
         <h2 id="methods-title">Blocking methods</h2>
         <p class="hint">
-          Extra hurdles between the block page and <strong>Continue</strong>.
-          Turn on as many as you like; they stack.
+          Extra friction when unclocking a site. Turn on as many as you like;
+          they stack.
         </p>
         <ul class="method-list">
           <li class="method">
@@ -628,7 +673,7 @@
               <figure class="wait-ladder">
                 <ol aria-label="Wait before Continue, by visit today"></ol>
                 <figcaption>
-                  Your waits today, visit by visit. They start over at midnight.
+                  Waits visualized, visit by visit. They reset at midnight.
                 </figcaption>
               </figure>
             </div>
@@ -659,27 +704,26 @@
             <div class="method-config" id="m-type-config">
               <div class="config-field">
                 <p class="config-label" id="m-type-mode">What you type</p>
-                <ul
-                  class="minute-presets"
-                  data-choice="single"
+                <div
+                  class="segmented"
+                  role="radiogroup"
                   data-type-mode
                   aria-labelledby="m-type-mode"
                 >
-                  <li>
-                    <button
-                      type="button"
-                      data-value="sentence"
-                      aria-pressed="true"
-                    >
-                      The same sentence
-                    </button>
-                  </li>
-                  <li>
-                    <button type="button" data-value="reason">
-                      A reason in my own words
-                    </button>
-                  </li>
-                </ul>
+                  <label>
+                    <input
+                      type="radio"
+                      name="type-mode"
+                      value="sentence"
+                      checked
+                    />
+                    The same sentence
+                  </label>
+                  <label>
+                    <input type="radio" name="type-mode" value="reason" />
+                    A reason in my own words
+                  </label>
+                </div>
               </div>
               <div class="config-field" data-type-panel="sentence">
                 <label class="config-label" for="m-type-sentence"
@@ -931,25 +975,26 @@ I'm choosing to spend my time here instead of on what I planned.</textarea>
             <div class="method-config" id="m-settings-config" hidden>
               <div class="config-field">
                 <p class="config-label" id="m-settings-when">Lock settings</p>
-                <ul
-                  class="minute-presets"
-                  data-choice="single"
+                <div
+                  class="segmented"
+                  role="radiogroup"
                   data-lock-when
                   aria-labelledby="m-settings-when"
                 >
-                  <li>
-                    <button
-                      type="button"
-                      data-value="blocking"
-                      aria-pressed="true"
-                    >
-                      While a visit is running
-                    </button>
-                  </li>
-                  <li>
-                    <button type="button" data-value="forever">Forever</button>
-                  </li>
-                </ul>
+                  <label>
+                    <input
+                      type="radio"
+                      name="lock-when"
+                      value="blocking"
+                      checked
+                    />
+                    While a visit is running
+                  </label>
+                  <label>
+                    <input type="radio" name="lock-when" value="forever" />
+                    Forever
+                  </label>
+                </div>
                 <p class="config-note" data-lock-blocking>
                   Locked while your Continue timer is running, with no way to
                   unlock. With no timer running, settings stay open.

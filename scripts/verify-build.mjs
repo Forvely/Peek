@@ -40,6 +40,7 @@ for (const icon of [
 for (const script of [
   'assets/siteTimerOverlay.js',
   'assets/youtubeCleanup.js',
+  'assets/instagramCleanup.js',
 ]) {
   await verifyAsset(script);
   const code = await readFile(resolve(root, script), 'utf8');

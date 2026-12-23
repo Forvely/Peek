@@ -14,7 +14,8 @@ import { mountPassCap } from './pass-cap-setting';
 import { mountSettingsLock } from './settings-lock-setting';
 import { mountTypedCommitment } from './typed-commitment-setting';
 import { mountLockIn } from './lock-in-setting';
-import { mountYoutubeCleanup } from './youtube-cleanup-setting';
+import { mountCleanup } from './cleanup-setting';
+import { YOUTUBE_CLEANUP_KEYS } from './shared/youtube-cleanup';
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'theme';
@@ -118,5 +119,6 @@ void mountCooldown();
 void mountSettingsLock();
 void mountTypedCommitment();
 void mountLockIn();
-void mountYoutubeCleanup();
+void mountCleanup('.yt-cleanup', YOUTUBE_CLEANUP_KEYS);
+void mountCleanup('#instagram-settings', ['igHideReels']);
 mountSavedPill();

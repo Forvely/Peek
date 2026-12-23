@@ -6,7 +6,11 @@ import { DEFAULT_BLACKLIST, sitePatterns } from './src/shared/blacklist.ts';
 const entry = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // Entries the background worker registers as content scripts.
-const CONTENT_SCRIPTS = ['siteTimerOverlay', 'youtubeCleanup'];
+const CONTENT_SCRIPTS = [
+  'siteTimerOverlay',
+  'youtubeCleanup',
+  'instagramCleanup',
+];
 
 export default defineConfig({
   base: './',
@@ -61,6 +65,7 @@ export default defineConfig({
         background: entry('./src/background.ts'),
         siteTimerOverlay: entry('./src/site-timer-overlay.ts'),
         youtubeCleanup: entry('./src/youtube-cleanup.ts'),
+        instagramCleanup: entry('./src/instagram-cleanup.ts'),
       },
       output: {
         entryFileNames: 'assets/[name].js',

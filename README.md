@@ -53,6 +53,10 @@ Subreddits are matched from the URL alone. Channels are matched by looking up a 
 
 Under the allowed channels, **Hide on YouTube** has three switches, all off by default: **Hide Shorts**, **Hide home feed** and **Hide video sidebar**. They work like the Unhook extension: a content script injects one stylesheet at page start whose rules apply only while a matching attribute is on `<html>`, and it sets those attributes from storage, so a switch takes effect in open YouTube tabs without a reload. With Shorts hidden, `/shorts/` links are sent to the normal player. The background worker registers the script only while youtube.com is blocked, the same rule as the switches. They are stored under `ytHideShorts`, `ytHideHomeFeed` and `ytHideSidebar`.
 
+## Blocking Instagram Reels
+
+While instagram.com is blocked, **Advanced settings** also has an **Instagram** dropdown with one switch, **Block Reels**, off by default and stored under `igHideReels`. `src/instagram-cleanup.ts` works the same way as the YouTube script: it hides the Reels tab in the menu and on profiles, and sends `/reels/`, `/reel/` and `/<name>/reel/` pages to the Instagram home page.
+
 ## Checking it by hand
 
 After rebuilding, reload the extension at `chrome://extensions`. For a manual check, press Continue, spend a few seconds on YouTube or Reddit, switch away for a while, and return: the timer should resume from the saved remaining time. Run `npm run check` for formatting, type, build, and automated timer checks.
@@ -99,6 +103,7 @@ src/background.ts             Blocking, timer, tab saving, overlay registration
 src/blocked.ts                Block page: Continue and its hurdles
 src/site-timer-overlay.ts     Countdown overlay content script
 src/youtube-cleanup.ts        Content script that hides Shorts, home feed, sidebar
+src/instagram-cleanup.ts      Content script that blocks Reels
 src/shared/                   One module per setting, plus URL matching and timer math
 src/popup.ts                  Time left, allow-this-page card, saved tabs
 src/options.ts                Options page entry and theme toggle

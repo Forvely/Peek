@@ -42,6 +42,20 @@ export function mountBlockingMethods(): void {
     });
   }
 
+  // Segmented controls: smear the thumb on every pick.
+  for (const group of card.querySelectorAll<HTMLElement>('.segmented')) {
+    group.addEventListener('change', (event) => {
+      // Loading a saved choice fires this on the group itself: no animation then.
+      if (event.target === group) return;
+      group.classList.remove('sliding');
+      void group.offsetWidth;
+      group.classList.add('sliding');
+    });
+    group.addEventListener('animationend', () =>
+      group.classList.remove('sliding'),
+    );
+  }
+
   // − and + steppers.
   for (const stepper of card.querySelectorAll<HTMLElement>('.stepper')) {
     const output = stepper.querySelector('output')!;
@@ -186,9 +200,7 @@ export function mountBlockingMethods(): void {
   // Typed commitment: show the field for the chosen kind of text.
   const typeMode = card.querySelector<HTMLElement>('[data-type-mode]');
   typeMode?.addEventListener('change', () => {
-    const mode = typeMode.querySelector<HTMLButtonElement>(
-      '[aria-pressed="true"]',
-    )?.dataset.value;
+    const mode = typeMode.querySelector<HTMLInputElement>(':checked')?.value;
     for (const panel of card.querySelectorAll<HTMLElement>('[data-type-panel]'))
       panel.hidden = panel.dataset.typePanel !== mode;
   });

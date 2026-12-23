@@ -6,7 +6,7 @@ import {
 } from './shared/typed-commitment';
 
 // Saves the Typed commitment controls. blocking-methods.ts already makes the
-// switch, pills and stepper react; this loads their saved state and stores changes.
+// switch, mode picker and stepper react; this loads their saved state and stores changes.
 export async function mountTypedCommitment(): Promise<void> {
   const sw = document.querySelector<HTMLButtonElement>(
     '[aria-controls="m-type-config"]',
@@ -37,11 +37,8 @@ export async function mountTypedCommitment(): Promise<void> {
   // Off until the saved state is in, so a click can't land on the default.
   sw.disabled = false;
   config.hidden = !settings.on;
-  for (const pill of modes.querySelectorAll('button'))
-    pill.setAttribute(
-      'aria-pressed',
-      String(pill.dataset.value === settings.mode),
-    );
+  for (const radio of modes.querySelectorAll('input'))
+    radio.checked = radio.value === settings.mode;
   modes.dispatchEvent(new Event('change', { bubbles: true }));
   sentence.value = settings.sentence;
   output.value = String(settings.minLength);
@@ -56,8 +53,7 @@ export async function mountTypedCommitment(): Promise<void> {
   const save = () => {
     settings = readTypedCommitment({
       on: sw.getAttribute('aria-checked') === 'true',
-      mode: modes.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-        ?.dataset.value,
+      mode: modes.querySelector<HTMLInputElement>(':checked')?.value,
       sentence: sentence.value,
       minLength: Number(output.value),
     });

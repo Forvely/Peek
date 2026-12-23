@@ -82,8 +82,8 @@ export async function mountSettingsLock(): Promise<void> {
   // Off until the saved state is in, so a click can't land on the default.
   sw.disabled = false;
   config.hidden = !lock.on;
-  for (const pill of when.querySelectorAll('button'))
-    pill.setAttribute('aria-pressed', String(pill.dataset.value === lock.when));
+  for (const radio of when.querySelectorAll('input'))
+    radio.checked = radio.value === lock.when;
   renderMode();
   output.value = String(lock.waitMinutes);
   for (const button of stepper.querySelectorAll<HTMLButtonElement>(
@@ -97,8 +97,7 @@ export async function mountSettingsLock(): Promise<void> {
   const save = () => {
     lock = readSettingsLock({
       on: sw.getAttribute('aria-checked') === 'true',
-      when: when.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-        ?.dataset.value,
+      when: when.querySelector<HTMLInputElement>(':checked')?.value,
       waitMinutes: Number(output.value),
     });
     renderMode();
