@@ -212,7 +212,8 @@ export function mountBlockingMethods(): void {
       cap.textContent = `None picked, so the block page offers your full ${limit} min.`;
     else if (boxes.some((box) => box.disabled))
       cap.textContent = `Your time per visit is ${limit} min, so longer lengths are off.`;
-    else cap.textContent = 'Pick as many as you like.';
+    else
+      cap.textContent = `Pick as many as you like. Your full ${limit} min is always offered too.`;
   };
   minutesInput?.addEventListener('input', capLengths);
   lengths?.addEventListener('change', capLengths);

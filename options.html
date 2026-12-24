@@ -153,6 +153,28 @@
                 You can also open the Peek popup while you're watching a video
                 and press <strong>Always allow this channel</strong>.
               </p>
+              <div class="switch-row page-pass">
+                <div>
+                  <h3 id="video-pass-label">Open a single video</h3>
+                  <p class="hint" id="video-pass-hint">
+                    When a video is blocked, you can type a reason to open just
+                    that video. It uses no time and skips the blocking methods.
+                    The rest of YouTube stays blocked.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  id="video-pass"
+                  role="switch"
+                  aria-checked="true"
+                  aria-labelledby="video-pass-label"
+                  aria-describedby="video-pass-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
               <div
                 class="yt-cleanup"
                 role="group"
@@ -279,6 +301,28 @@
                 You can also open the Peek popup while you're in the subreddit
                 and press <strong>Always allow this subreddit</strong>.
               </p>
+              <div class="switch-row page-pass">
+                <div>
+                  <h3 id="post-pass-label">Open a single post</h3>
+                  <p class="hint" id="post-pass-hint">
+                    When a post is blocked, you can type a reason to open just
+                    that post. It uses no time and skips the blocking methods.
+                    The rest of Reddit stays blocked.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  id="post-pass"
+                  role="switch"
+                  aria-checked="true"
+                  aria-labelledby="post-pass-label"
+                  aria-describedby="post-pass-hint"
+                  disabled
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
             </div>
           </section>
           <section class="instagram" aria-labelledby="instagram-toggle" hidden>

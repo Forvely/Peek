@@ -43,6 +43,14 @@ import {
   readCooldown,
   readCooldownVisits,
 } from './shared/cooldown';
+import {
+  PAGE_PASSES_KEY,
+  PAGE_PASS_ON_KEYS,
+  passReasonMet,
+  readPagePassOn,
+  singlePage,
+} from './shared/page-pass';
+import type { PagePasses } from './shared/page-pass';
 
 let timer: SiteTimer | null = null;
 let schedule = readSchedule(undefined);
@@ -164,17 +172,53 @@ async function persistTimer() {
   });
 }
 
-// Outside the schedule nothing is blocked and the timer does not count down.
-async function needsTimer(url: string | undefined): Promise<boolean> {
+// One-page passes by tab, cached from session storage.
+let pagePasses: PagePasses | null = null;
+async function loadPagePasses(): Promise<PagePasses> {
+  pagePasses ??=
+    ((await chrome.storage.session.get(PAGE_PASSES_KEY))[PAGE_PASSES_KEY] as
+      PagePasses | undefined) ?? {};
+  return pagePasses;
+}
+
+// Sets a tab's pass, or ends it when there's no page.
+async function setPagePass(tabId: number, page?: string) {
+  const { [tabId]: current, ...others } = await loadPagePasses();
+  if (current === page) return;
+  const next = page ? { ...others, [tabId]: page } : others;
+  await chrome.storage.session.set({ [PAGE_PASSES_KEY]: next });
+  pagePasses = next;
+}
+
+// Ends every tab's pass for a video, or for a post.
+async function endPagePasses(noun: string) {
+  for (const [tabId, page] of Object.entries(await loadPagePasses()))
+    if (page.startsWith(noun + ':')) await setPagePass(Number(tabId));
+}
+
+async function hasPagePass(tab: chrome.tabs.Tab): Promise<boolean> {
+  const page = singlePage(tab.url)?.key;
   return (
+    page !== undefined &&
+    tab.id !== undefined &&
+    (await loadPagePasses())[tab.id] === page
+  );
+}
+
+// Outside the schedule nothing is blocked and the timer does not count down.
+// A tab on the page its one-page pass is for is open and uses no time either.
+async function needsTimer(tab: chrome.tabs.Tab | undefined): Promise<boolean> {
+  return (
+    tab !== undefined &&
     isBlockingTime(schedule, new Date()) &&
-    isBlacklisted(url) &&
-    !(await isWhitelisted(url))
+    isBlacklisted(tab.url) &&
+    !(await hasPagePass(tab)) &&
+    !(await isWhitelisted(tab.url))
   );
 }
 
 async function redirect(tab: chrome.tabs.Tab) {
-  if (tab.id === undefined || !(await needsTimer(tab.url))) return;
+  if (tab.id === undefined || !(await needsTimer(tab))) return;
   try {
     const currentTab = await chrome.tabs.get(tab.id);
     if (currentTab.url !== tab.url) return;
@@ -188,6 +232,23 @@ async function redirect(tab: chrome.tabs.Tab) {
   } catch {
     /* The tab may have closed while this operation was queued. */
   }
+}
+
+// A visit covers every blocked site, so tabs still waiting on the block page
+// (such as restored ones) open too, instead of each needing its own Continue.
+async function openWaitingTabs(exceptTabId: number | undefined) {
+  const blockedPage = chrome.runtime.getURL('blocked.html');
+  const tabs = await chrome.tabs.query({});
+  await Promise.all(
+    tabs.map(async (tab) => {
+      if (tab.id === undefined || tab.id === exceptTabId) return;
+      if (!tab.url?.startsWith(blockedPage + '?')) return;
+      const url = new URL(tab.url).searchParams.get('destination');
+      if (!url || !/^https?:/.test(url)) return;
+      // The tab may have closed in the meantime.
+      await chrome.tabs.update(tab.id, { url }).catch(() => {});
+    }),
+  );
 }
 
 function isHomepage(url: string | undefined) {
@@ -215,7 +276,7 @@ async function closeAndSave(tabs: chrome.tabs.Tab[]) {
 // Saves the blocked tabs among these and returns them, saved or not.
 async function saveBlockedTabs(tabs: chrome.tabs.Tab[]) {
   // Checked together: each YouTube video may need a channel lookup.
-  const needed = await Promise.all(tabs.map((tab) => needsTimer(tab.url)));
+  const needed = await Promise.all(tabs.map(needsTimer));
   const affected = tabs.filter((tab, i) => tab.id !== undefined && needed[i]);
   if (!affected.length) return affected;
   // Saving can be turned off on the options page. A site's bare homepage
@@ -290,7 +351,7 @@ async function reconcile() {
       )
     : undefined;
   let active =
-    candidate && (await needsTimer(candidate.url)) ? candidate : undefined;
+    candidate && (await needsTimer(candidate)) ? candidate : undefined;
   // With the audio setting on, a blocked tab playing sound keeps the timer
   // going while you look at something else.
   if (!active && keepTimerForAudio)
@@ -298,7 +359,7 @@ async function reconcile() {
       if (
         playsSound(tab) &&
         isBlacklisted(tab.url) &&
-        (await needsTimer(tab.url))
+        (await needsTimer(tab))
       ) {
         active = tab;
         break;
@@ -334,7 +395,15 @@ function updateTimer() {
 chrome.runtime.onInstalled.addListener(updateTimer);
 chrome.runtime.onStartup.addListener(updateTimer);
 chrome.tabs.onActivated.addListener(updateTimer);
-chrome.tabs.onUpdated.addListener((_id, changes) => {
+chrome.tabs.onUpdated.addListener((id, changes) => {
+  // Also fires when a page changes its URL without loading. Judged on the URL in
+  // the event, so leaving and coming straight back still ends the pass.
+  const { url } = changes;
+  if (url)
+    void enqueue(async () => {
+      if ((await loadPagePasses())[id] !== singlePage(url)?.key)
+        await setPagePass(id);
+    }).catch(console.error);
   if (
     changes.url ||
     changes.status === 'complete' ||
@@ -343,11 +412,32 @@ chrome.tabs.onUpdated.addListener((_id, changes) => {
   )
     updateTimer();
 });
-chrome.tabs.onRemoved.addListener(updateTimer);
+chrome.tabs.onRemoved.addListener((id) => {
+  void enqueue(() => setPagePass(id)).catch(console.error);
+  updateTimer();
+});
+// Chrome can give a tab a new id when it unloads it to save memory.
+chrome.tabs.onReplaced.addListener((id, oldId) => {
+  void enqueue(async () => {
+    const page = (await loadPagePasses())[oldId];
+    await setPagePass(oldId);
+    await setPagePass(id, page);
+  }).catch(console.error);
+  updateTimer();
+});
 chrome.windows.onFocusChanged.addListener(updateTimer);
 // Recheck each minute so blocking starts and stops on schedule without a tab event.
 chrome.alarms.create('schedule', { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener(updateTimer);
+// Turning a site's one-page passes off also blocks the pages they opened.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  for (const [noun, key] of Object.entries(PAGE_PASS_ON_KEYS)) {
+    if (!changes[key] || readPagePassOn(changes[key].newValue)) continue;
+    void enqueue(() => endPagePasses(noun)).catch(console.error);
+    updateTimer();
+  }
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (
     area !== 'local' ||
@@ -395,6 +485,55 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
+function fromBlockPage(sender: chrome.runtime.MessageSender): boolean {
+  if (sender.id !== chrome.runtime.id || !sender.url) return false;
+  const blockedPage = new URL(chrome.runtime.getURL('blocked.html'));
+  const page = new URL(sender.url);
+  return (
+    page.origin === blockedPage.origin && page.pathname === blockedPage.pathname
+  );
+}
+
+// "Just this video" or "Just this post" on the block page. Skips the cooldown and
+// the pass cap on purpose, and never touches the timer. The reason is only checked,
+// not stored. The asking tab opens the page once it has the reply.
+chrome.runtime.onMessage.addListener(
+  (message: unknown, sender, sendResponse) => {
+    const request = message as {
+      type?: unknown;
+      destination?: unknown;
+      reason?: unknown;
+    } | null;
+    if (request?.type !== 'open-page-pass') return;
+    void enqueue(async () => {
+      await loadBlacklist();
+      const url =
+        typeof request.destination === 'string'
+          ? request.destination
+          : undefined;
+      const page = singlePage(url);
+      const tabId = sender.tab?.id;
+      if (
+        !fromBlockPage(sender) ||
+        tabId === undefined ||
+        !page ||
+        !isBlacklisted(url) ||
+        !passReasonMet(request.reason)
+      )
+        return { ok: false, error: 'This page can’t be opened on its own.' };
+      const onKey = PAGE_PASS_ON_KEYS[page.noun];
+      const stored = await chrome.storage.local.get(onKey);
+      if (!readPagePassOn(stored[onKey]))
+        return { ok: false, error: 'This is turned off in the settings.' };
+      await setPagePass(tabId, page.key);
+      return { ok: true };
+    }).then(sendResponse, () =>
+      sendResponse({ ok: false, error: 'Could not open it. Try again.' }),
+    );
+    return true;
+  },
+);
+
 chrome.runtime.onMessage.addListener(
   (message: unknown, sender, sendResponse) => {
     if (!message || typeof message !== 'object' || !('type' in message)) return;
@@ -424,12 +563,8 @@ chrome.runtime.onMessage.addListener(
       )
         return { ok: false, error: 'Locked in until this visit runs out.' };
       if (request.type === 'start-site-timer') {
-        const blockedPage = new URL(chrome.runtime.getURL('blocked.html'));
-        const senderPage = sender.url ? new URL(sender.url) : null;
         if (
-          !senderPage ||
-          senderPage.origin !== blockedPage.origin ||
-          senderPage.pathname !== blockedPage.pathname ||
+          !fromBlockPage(sender) ||
           typeof request.destination !== 'string' ||
           !isBlacklisted(request.destination) ||
           typeof request.durationMs !== 'number' ||
@@ -476,8 +611,11 @@ chrome.runtime.onMessage.addListener(
         await chrome.storage.local.set({
           [COOLDOWN_VISITS_KEY]: { ...visits, running: true },
         });
+        // The asking tab opens its own site once it has the reply.
+        await openWaitingTabs(sender.tab?.id);
       }
       if (request.type === 'reset-site-timer') {
+        const hadTime = timer!.remainingMs > 0;
         await endVisit();
         timer = {
           remainingMs: 0,
@@ -485,6 +623,8 @@ chrome.runtime.onMessage.addListener(
           activeSince: null,
         };
         await persistTimer();
+        // Ending a visit early treats its tabs the same as running out.
+        if (hadTime) await closeAndSave(await chrome.tabs.query({}));
       }
       const state = await reconcile();
       return {
@@ -492,7 +632,7 @@ chrome.runtime.onMessage.addListener(
         remainingMs: state.remainingMs,
         running:
           state.activeTabId !== null && sender.tab?.id === state.activeTabId,
-        blocked: await needsTimer(sender.tab?.url),
+        blocked: await needsTimer(sender.tab),
         locked: state.locked === true && state.remainingMs > 0,
       };
     }).then(sendResponse, () =>

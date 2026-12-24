@@ -4,11 +4,11 @@ Peek blocks distracting sites and gives you a short allowance that only counts d
 
 ## Blocking and active-site timer
 
-Blocked sites redirect to `blocked.html`. Press **Continue to site** to get one visit: five minutes by default, set from 1 to 120 under **Time per visit** on the options page. The time is shared by all blocked sites and counts down only while a blocked tab is selected in the focused browser window. Switching to another site or application, or closing the tab, pauses it.
+Blocked sites redirect to `blocked.html`. Press **Continue to site** to get one visit: five minutes by default, set from 1 to 120 under **Time per visit** on the options page. Other tabs waiting on the block page, such as restored ones, open at the same time. The time is shared by all blocked sites and counts down only while a blocked tab is selected in the focused browser window. Switching to another site or application, or closing the tab, pauses it.
 
 A countdown appears in the top left of blocked pages. It shows `mm:ss` or `hh:mm:ss`, says **Paused** while paused, and turns the time red below ten seconds.
 
-At zero, the blocked tabs are closed and saved as a group that the popup's **Saved tabs** can restore. Saving can be turned off, and bare homepages are only saved if you ask for it. The popup's **Clear timer** button ends the visit early and sends blocked tabs to the block page.
+At zero, the blocked tabs are closed and saved as a group that the popup's **Saved tabs** can restore. Saving can be turned off, and bare homepages are only saved if you ask for it. The popup's **Clear timer** button ends the visit early and does the same.
 
 Under the blocked websites card's **Advanced settings**, **Keep the timer going while a blocked tab plays audio** (off by default, stored as `keepTimerForAudio`) lets a blocked tab that is playing sound keep the timer running after you switch to another tab or app. Muted tabs don't count. An alarm wakes the worker when the time runs out, since a background tab doesn't poll the timer.
 
@@ -30,6 +30,18 @@ Extra hurdles, set on the options page. All are off by default and they stack.
 | Locked settings  | The options page is locked while a visit has time left, or always, with a wait to unlock it |
 
 The background worker enforces the pass cap, cooldown and lock-in. Forced wait and typed commitment are enforced by the block page. None of them stop you from disabling the extension in `chrome://extensions`.
+
+## One-page pass
+
+When the blocked link is a single YouTube video or Reddit post, the block page also offers **Just this video** or **Just this post**. Type a reason of at least 10 characters, with a counter below the field, and that page opens. There is no wait and no daily limit: it works during a cooldown, with no passes left, and with forced wait or typed commitment on.
+
+- Only that page opens, only in that tab. The homepage, search, other videos or posts, autoplay of the next video, and links opened in a new tab stay blocked.
+- It survives a refresh and URL changes within the same video or post, such as timestamps and comment links. It ends when the tab is closed or goes to any other page, and when the browser restarts.
+- It doesn't use or start a visit, so no countdown shows, and the page is not closed or saved when a visit's time runs out.
+- Each site has its own switch in its section of the blocked websites card's **Advanced settings**, both on by default: **Open a single video** under YouTube (stored as `ytPagePass`) and **Open a single post** under Reddit (`redditPagePass`). Turning one off also blocks that site's pages already open with a pass.
+- The reason is checked but not stored, and settings and allow lists don't change.
+
+`singlePage()` in `src/shared/page-pass.ts` decides what counts: the video ID in `youtube.com/watch?v=`, `youtu.be/` and `/shorts/` links, and the post ID in `/r/<sub>/comments/<id>/` links. Homepages, channels, subreddits, search and Reddit `/s/` share links get no pass. The background worker grants the pass, keeps it per tab in `chrome.storage.session` (`pagePasses`), and checks it on every URL change, including those made without loading a page.
 
 ## Blocked sites and site access
 
@@ -101,6 +113,7 @@ public/manifest.json           Base manifest; Vite adds host access for the defa
 public/icons/                 Toolbar and store icons
 src/background.ts             Blocking, timer, tab saving, overlay registration
 src/blocked.ts                Block page: Continue and its hurdles
+src/page-pass-offer.ts        Block page: Just this video / Just this post
 src/site-timer-overlay.ts     Countdown overlay content script
 src/youtube-cleanup.ts        Content script that hides Shorts, home feed, sidebar
 src/instagram-cleanup.ts      Content script that blocks Reels

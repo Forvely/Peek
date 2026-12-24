@@ -21,12 +21,11 @@ export function readLockIn(value: unknown): LockIn {
   };
 }
 
-// Lengths the block page offers: none longer than the time per visit. With
-// none left, the time per visit itself, so there is always something to pick.
+// Lengths the block page offers: the ones shorter than the time per visit,
+// then the time per visit itself.
 export function lockInChoices(
   settings: LockIn,
   timerMinutes: number,
 ): number[] {
-  const fit = settings.lengths.filter((m) => m <= timerMinutes);
-  return fit.length ? fit : [timerMinutes];
+  return [...settings.lengths.filter((m) => m < timerMinutes), timerMinutes];
 }

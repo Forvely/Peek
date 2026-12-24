@@ -984,7 +984,8 @@ button.saved-info {
   padding-top: 24px;
   border-top: 1px solid light-dark(#d6dec0, #333c22);
 }
-/* Cleanup switches for YouTube, under the allowed channels. */
+/* The site's own switches, under its allow list. */
+.switch-row.page-pass,
 .yt-cleanup {
   margin-top: 24px;
 }
@@ -1476,6 +1477,16 @@ button.saved-info {
 .blocked .commitment .config-text {
   font-size: 22px;
   line-height: 1.4;
+}
+/* The one-page pass reuses these for its single-line reason. */
+.blocked .commitment[hidden] {
+  display: none;
+}
+.blocked .commitment input {
+  height: auto;
+}
+.blocked .commitment button {
+  justify-self: start;
 }
 .blocked button[aria-disabled='true'] {
   opacity: 0.4;

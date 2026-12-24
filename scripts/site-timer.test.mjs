@@ -72,6 +72,7 @@ const lockIn = await load('src/shared/lock-in.ts');
 const cooldown = await load('src/shared/cooldown.ts');
 const audioTimer = await load('src/shared/audio-timer.ts');
 const timerReset = await load('src/shared/timer-reset.ts');
+const pagePass = await load('src/shared/page-pass.ts');
 const backgroundSource =
   (await source('src/shared/saved-tabs.ts')).replace(/^export /gm, '') +
   (await source('src/background.ts')).replace(/^import[\s\S]*?;\s*/gm, '');
@@ -172,6 +173,7 @@ async function harness({
       onActivated: event(),
       onUpdated: event(),
       onRemoved: event(),
+      onReplaced: event(),
     },
     windows: {
       getLastFocused: async () => ({
@@ -224,6 +226,7 @@ async function harness({
     ...cooldown,
     ...audioTimer,
     ...timerReset,
+    ...pagePass,
     today: () => '2026-1-2',
     getChannel: async () => ({ handle: 'test', name: 'Test' }),
     // Stubbed so tests never reach YouTube; the real lookup is in blacklist.ts.
@@ -457,6 +460,36 @@ test('expiry closes and saves every blocked tab and another Continue starts a fr
   assert.equal((await app.start()).remainingMs, 300000);
 });
 
+test('one Continue opens every tab waiting on the block page', async () => {
+  const video = 'https://www.youtube.com/watch?v=a&t=5';
+  const blocked = (id, destination) => ({
+    id,
+    windowId: 1,
+    active: id === 1,
+    url: `${extensionOrigin}/blocked.html?destination=${encodeURIComponent(destination)}`,
+  });
+  const app = await harness({
+    local: { lockIn: { on: true } },
+    tabs: [
+      blocked(1, 'https://youtube.com/'),
+      blocked(2, video),
+      blocked(3, 'https://reddit.com/r/test/'),
+      blocked(4, 'javascript:alert(1)'),
+      { id: 5, windowId: 1, active: false, url: 'https://example.com/' },
+    ],
+  });
+  // Nothing opens until a visit has started.
+  await app.poll();
+  assert.equal(app.state.redirects.length, 0);
+  assert.equal((await app.start()).ok, true);
+  // The tab that asked opens its own site, after counting the wait.
+  assert.deepEqual(app.state.redirects, [
+    { id: 2, url: video },
+    { id: 3, url: 'https://reddit.com/r/test/' },
+  ]);
+  assert.equal(app.state.local.passCapUses.count, 1);
+});
+
 test('running out with only homepages open closes them and saves nothing', async () => {
   const app = await harness();
   await app.start(2000);
@@ -516,14 +549,28 @@ test('saving defaults to on, homepages to off', () => {
   });
 });
 
-test('clearing the timer redirects blocked tabs without saving them', async () => {
+test('clearing the timer closes and saves blocked tabs like running out does', async () => {
   const app = await harness();
   await app.start();
-  app.state.tabs[0].url = 'https://youtube.com/';
+  app.state.tabs[0].url = 'https://youtube.com/watch?v=x';
+  app.state.tabs.push({
+    id: 3,
+    windowId: 2,
+    active: true,
+    url: 'https://example.com/',
+  });
   await app.poll();
   await app.message({ type: 'reset-site-timer' });
-  assert.equal(app.state.redirects.length, 1);
-  assert.equal(app.state.local[SAVED_TABS_KEY], undefined);
+  assert.equal(app.state.redirects.length, 0);
+  assert.deepEqual(
+    app.state.tabs.map((tab) => tab.id),
+    [3, 100],
+  );
+  const groups = readSavedTabs(app.state.local[SAVED_TABS_KEY]);
+  assert.deepEqual(
+    groups.map((group) => group.tabs.map((tab) => tab.url)),
+    [['https://youtube.com/watch?v=x']],
+  );
 });
 
 test('outside the schedule blocked sites open and the timer does not run', async () => {
@@ -1096,9 +1143,15 @@ test('a lock-in session cannot be cleared or replaced until it runs out', async 
   );
   assert.deepEqual(
     lockInChoices({ on: true, lengths: [1, 10, 30] }, 15),
-    [1, 10],
+    [1, 10, 15],
   );
   assert.deepEqual(lockInChoices({ on: true, lengths: [10] }, 5), [5]);
+  // The normal time is always offered, also above the longest length.
+  assert.deepEqual(
+    lockInChoices({ on: true, lengths: [1, 30] }, 60),
+    [1, 30, 60],
+  );
+  assert.deepEqual(lockInChoices({ on: true, lengths: [1, 5] }, 5), [1, 5]);
 
   const app = await harness({ local: { lockIn: { on: true, lengths: [1] } } });
   assert.equal((await app.start(60000)).ok, true);
@@ -1241,4 +1294,502 @@ test('Reels pages go to the Instagram home page only while the switch is on', as
   }
   for (const path of ['/', '/p/DejT62APa5A/', '/reelsfan/', '/direct/inbox/'])
     assert.equal(await visit(true, path), null, path);
+});
+
+test('a page pass matches single videos and posts only', async () => {
+  const { singlePage } = pagePass;
+  for (const url of [
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://m.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ&t=42s',
+    'https://youtube.com./shorts/dQw4w9WgXcQ?feature=share',
+    'https://youtu.be/dQw4w9WgXcQ?t=5',
+  ])
+    assert.deepEqual(
+      singlePage(url),
+      { key: 'video:dQw4w9WgXcQ', noun: 'video' },
+      url,
+    );
+  for (const url of [
+    'https://www.reddit.com/r/test/comments/1abc2d/',
+    'https://old.reddit.com/r/test/comments/1abc2d',
+    'https://www.reddit.com/r/test/comments/1ABC2D/some_title/xyz789/?context=3',
+    'https://www.reddit.com/r/test/comments/1abc2d/comment/xyz789/',
+  ])
+    assert.deepEqual(
+      singlePage(url),
+      { key: 'post:1abc2d', noun: 'post' },
+      url,
+    );
+  for (const url of [
+    undefined,
+    'not a url',
+    'javascript:alert(1)',
+    'https://www.youtube.com/',
+    'https://www.youtube.com/watch',
+    'https://www.youtube.com/watch?v=short',
+    'https://www.youtube.com/@kenforrest',
+    'https://www.youtube.com/results?search_query=dQw4w9WgXcQ',
+    'https://www.youtube.com/shorts/',
+    'https://www.youtube.com/playlist?list=PL1&v=dQw4w9WgXcQ',
+    'https://youtu.be/',
+    'https://www.reddit.com/',
+    'https://www.reddit.com/r/test/',
+    'https://www.reddit.com/r/test/comments/',
+    'https://www.reddit.com/r/test/s/AbCdEf123',
+    'https://www.reddit.com/search/?q=/r/test/comments/1abc2d/',
+    'https://notreddit.com/r/test/comments/1abc2d/',
+    'https://youtube.com.example.com/watch?v=dQw4w9WgXcQ',
+  ])
+    assert.equal(singlePage(url), null, String(url));
+});
+
+const passVideo = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const otherVideo = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
+const passPost = 'https://www.reddit.com/r/test/comments/1abc2d/title/';
+
+const askPass = (
+  app,
+  destination = passVideo,
+  { reason = 'Need this for work', tabId = 1, from } = {},
+) =>
+  app.message(
+    { type: 'open-page-pass', destination, reason },
+    tabId,
+    from ??
+      `${extensionOrigin}/blocked.html?destination=${encodeURIComponent(destination)}`,
+  );
+
+// Moves a tab the way both page loads and in-page URL changes are reported.
+async function go(app, url, tabId = 1) {
+  app.state.tabs.find((tab) => tab.id === tabId).url = url;
+  app.chrome.tabs.onUpdated.fire(tabId, { url });
+  await app.poll(tabId);
+}
+const isOnBlockPage = (app, tabId = 1) =>
+  app.state.tabs
+    .find((tab) => tab.id === tabId)
+    .url.startsWith(extensionOrigin + '/blocked.html');
+
+test('a page pass opens during a cooldown with no passes left, and stores no reason', async () => {
+  const local = {
+    cooldown: { on: true, minutes: 30 },
+    cooldownVisits: { running: false, ended: 1000 },
+    passCap: { on: true, count: 1 },
+    passCapUses: { day: '2026-1-2', count: 1 },
+    forcedWait: { on: true },
+    typedCommitment: { on: true },
+  };
+  const before = structuredClone(local);
+  for (const destination of [passVideo, passPost]) {
+    const app = await harness({ local });
+    assert.equal((await app.start()).ok, false);
+    assert.equal((await askPass(app, destination)).ok, true);
+    await go(app, destination);
+    assert.equal(isOnBlockPage(app), false);
+    const { siteTimer, ...rest } = app.state.local;
+    assert.equal(siteTimer.remainingMs, 0);
+    assert.deepEqual(rest, before);
+    assert.doesNotMatch(
+      JSON.stringify([app.state.local, app.state.session]),
+      /Need this/,
+    );
+  }
+});
+
+test('a page pass survives refreshes and in-page changes to the same page', async () => {
+  for (const [page, ...same] of [
+    [
+      passVideo,
+      passVideo,
+      passVideo + '&t=90s',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    ],
+    [
+      passPost,
+      passPost,
+      'https://www.reddit.com/r/test/comments/1abc2d/comment/xyz789/',
+    ],
+  ]) {
+    const app = await harness();
+    await askPass(app, page);
+    for (const url of [page, ...same]) {
+      await go(app, url);
+      assert.equal(isOnBlockPage(app), false, url);
+    }
+  }
+});
+
+test('going anywhere else from a passed page is blocked and ends the pass', async () => {
+  for (const [page, elsewhere] of [
+    [passVideo, otherVideo],
+    [passVideo, 'https://www.youtube.com/'],
+    [passVideo, 'https://www.youtube.com/results?search_query=x'],
+    [passVideo, passPost],
+    [passPost, 'https://www.reddit.com/r/test/'],
+    [passPost, 'https://www.reddit.com/r/test/comments/9zzz9z/other/'],
+  ]) {
+    const app = await harness();
+    await askPass(app, page);
+    await go(app, page);
+    await go(app, elsewhere);
+    assert.equal(isOnBlockPage(app), true, elsewhere);
+    await go(app, page);
+    assert.equal(isOnBlockPage(app), true, 'pass should have ended');
+  }
+  // Unblocked sites end it too.
+  const app = await harness();
+  await askPass(app);
+  await go(app, passVideo);
+  await go(app, 'https://example.com/');
+  await go(app, passVideo);
+  assert.equal(isOnBlockPage(app), true);
+});
+
+test('leaving a passed page and coming straight back still ends the pass', async () => {
+  const app = await harness();
+  await askPass(app);
+  await go(app, passVideo);
+  // Both changes land before the worker gets to look at the tab.
+  app.chrome.tabs.onUpdated.fire(1, { url: otherVideo });
+  app.chrome.tabs.onUpdated.fire(1, { url: passVideo });
+  await app.poll();
+  assert.equal(isOnBlockPage(app), true);
+});
+
+test('a page pass belongs to one tab and is gone after a browser restart', async () => {
+  const app = await harness();
+  await askPass(app);
+  await go(app, passVideo);
+  app.state.tabs.push({
+    id: 2,
+    windowId: 1,
+    active: false,
+    url: 'about:blank',
+  });
+  await go(app, passVideo, 2);
+  assert.equal(isOnBlockPage(app, 2), true);
+  assert.equal(isOnBlockPage(app, 1), false);
+
+  const tabs = () => [{ id: 1, windowId: 1, active: true, url: passVideo }];
+  // The worker restarting keeps session storage; the browser restarting doesn't.
+  const resumed = await harness({
+    local: app.state.local,
+    session: app.state.session,
+    tabs: tabs(),
+  });
+  await resumed.poll();
+  assert.equal(isOnBlockPage(resumed), false);
+  const restarted = await harness({ local: app.state.local, tabs: tabs() });
+  await restarted.poll();
+  assert.equal(isOnBlockPage(restarted), true);
+
+  // Chrome gives a tab a new id when it unloads it to save memory.
+  app.state.tabs[0].id = 7;
+  app.chrome.tabs.onReplaced.fire(7, 1);
+  await app.poll(7);
+  assert.equal(isOnBlockPage(app, 7), false);
+
+  // Closing the tab forgets the pass.
+  app.state.tabs.shift();
+  app.chrome.tabs.onRemoved.fire(7, {});
+  await app.poll(2);
+  assert.deepEqual(app.state.session.pagePasses, {});
+});
+
+test('a passed page uses no visit time and stays open when a visit runs out', async () => {
+  const app = await harness();
+  await askPass(app);
+  await go(app, passVideo);
+  assert.equal((await app.poll()).blocked, false);
+  app.state.tabs.push({
+    id: 2,
+    windowId: 1,
+    active: false,
+    url: 'https://www.reddit.com/r/test/',
+  });
+  await app.start(2000);
+  app.state.tabs[0].audible = true;
+  app.state.now += 10000;
+  const view = await app.poll();
+  assert.equal(view.remainingMs, 2000);
+  assert.equal(view.running, false);
+  assert.equal(view.blocked, false);
+  // Spend the visit on the other tab.
+  app.state.tabs[0].active = false;
+  app.state.tabs[1].active = true;
+  await app.poll(2);
+  app.state.now += 2000;
+  await app.poll(2);
+  assert.deepEqual(
+    app.state.tabs.map((tab) => tab.url),
+    [passVideo],
+  );
+  assert.deepEqual(
+    readSavedTabs(app.state.local[SAVED_TABS_KEY]).map((group) =>
+      group.tabs.map((tab) => tab.url),
+    ),
+    [['https://www.reddit.com/r/test/']],
+  );
+});
+
+test('the worker refuses page passes without a reason, a single page or the block page', async () => {
+  for (const [destination, options] of [
+    [passVideo, { reason: 'too short' }],
+    [passVideo, { reason: ' '.repeat(20) }],
+    [passVideo, { reason: 'a' + ' '.repeat(20) + 'b' }],
+    [passVideo, { reason: undefined, from: passVideo }],
+    [passVideo, { reason: 12345678901 }],
+    [passVideo, { from: passVideo }],
+    [passVideo, { from: extensionOrigin + '/popup.html' }],
+    ['https://www.youtube.com/', {}],
+    ['https://www.reddit.com/r/test/s/AbCdEf123', {}],
+    ['https://example.com/watch?v=dQw4w9WgXcQ', {}],
+    [undefined, { from: extensionOrigin + '/blocked.html' }],
+  ]) {
+    const app = await harness();
+    const label = `${destination} ${JSON.stringify(options)}`;
+    const reply = await (destination === undefined
+      ? app.message(
+          { type: 'open-page-pass', reason: 'Need this for work' },
+          1,
+          options.from,
+        )
+      : askPass(app, destination, options));
+    assert.equal(reply.ok, false, label);
+    await go(app, passVideo);
+    assert.equal(isOnBlockPage(app), true, label);
+  }
+});
+
+const { today: localDay } = await load('src/shared/forced-wait.ts');
+
+test('one-page passes are on until turned off per site, and the worker enforces it', async () => {
+  const setTo = async (app, key, on) => {
+    app.state.local[key] = on;
+    app.chrome.storage.onChanged.fire({ [key]: { newValue: on } }, 'local');
+    await app.poll();
+  };
+  for (const [page, key, otherPage, otherKey] of [
+    [passVideo, 'ytPagePass', passPost, 'redditPagePass'],
+    [passPost, 'redditPagePass', passVideo, 'ytPagePass'],
+  ]) {
+    const app = await harness({ local: { [key]: false } });
+    app.state.tabs.push({
+      id: 2,
+      windowId: 1,
+      active: false,
+      url: 'about:blank',
+    });
+    const refused = await askPass(app, page);
+    assert.equal(refused.ok, false);
+    assert.match(refused.error, /turned off/);
+    await go(app, page);
+    assert.equal(isOnBlockPage(app), true);
+    // The other site has its own switch.
+    assert.equal((await askPass(app, otherPage, { tabId: 2 })).ok, true);
+    await go(app, otherPage, 2);
+    assert.equal(isOnBlockPage(app, 2), false);
+
+    await setTo(app, key, true);
+    assert.equal((await askPass(app, page)).ok, true);
+    await go(app, page);
+    assert.equal(isOnBlockPage(app), false);
+
+    // Turning it off blocks that site's open pages for good, and only those.
+    await setTo(app, key, false);
+    assert.equal(isOnBlockPage(app), true);
+    assert.equal(isOnBlockPage(app, 2), false);
+    await setTo(app, key, true);
+    await go(app, page);
+    assert.equal(isOnBlockPage(app), true);
+    await setTo(app, otherKey, false);
+    assert.equal(isOnBlockPage(app, 2), true);
+  }
+});
+
+// Enough of a page to run the built block page's script.
+class PageElement extends Element {
+  constructor(tag) {
+    super();
+    this.tag = tag;
+    this.hidden = false;
+    this.value = '';
+    this.textContent = '';
+  }
+  insert(offset, items) {
+    for (const item of items) {
+      item.remove?.();
+      item.parentNode = this.parentNode;
+    }
+    const siblings = this.parentNode.children;
+    siblings.splice(siblings.indexOf(this) + offset, 0, ...items);
+  }
+  before(...items) {
+    this.insert(0, items);
+  }
+  after(...items) {
+    this.insert(1, items);
+  }
+  toggleAttribute(name, on) {
+    this[name] = on;
+  }
+  focus() {}
+  find(test) {
+    for (const child of this.children) {
+      const found = test(child) ? child : child.find?.(test);
+      if (found) return found;
+    }
+    return undefined;
+  }
+}
+
+async function openBlockPage(destination, stored = {}, reply = { ok: true }) {
+  const { code, chunks } = await inlineChunks(
+    await source('dist/assets/blocked.js'),
+  );
+  const main = new PageElement('main');
+  const parts = {
+    '#blocked-title': new PageElement('h1'),
+    '#timer-note': new PageElement('p'),
+    '#continue-site': new PageElement('button'),
+  };
+  main.append(...Object.values(parts));
+  const location = {
+    search: '?destination=' + encodeURIComponent(destination),
+    href: 'blocked.html',
+  };
+  const sent = [];
+  const writes = [];
+  vm.runInNewContext(code, {
+    chunks,
+    console,
+    URL,
+    URLSearchParams,
+    setInterval: () => 0,
+    clearInterval() {},
+    setTimeout: () => 0,
+    window: { location },
+    location,
+    document: {
+      visibilityState: 'visible',
+      addEventListener() {},
+      querySelector: (selector) => parts[selector] ?? null,
+      createElement: (tag) => new PageElement(tag),
+    },
+    chrome: {
+      runtime: {
+        sendMessage: async (message) => {
+          sent.push(structuredClone(message));
+          return reply;
+        },
+      },
+      storage: {
+        local: {
+          get: async () => stored,
+          set: async (values) => writes.push(values),
+        },
+      },
+    },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  return {
+    main,
+    location,
+    sent,
+    writes,
+    continueButton: parts['#continue-site'],
+    offer: main.find((item) => /^Just this/.test(item.textContent)),
+    form: main.find((item) => item.tag === 'form'),
+  };
+}
+
+test('the block page offers a pass for one page, also with Continue gone', async () => {
+  const hurdles = {
+    cooldown: { on: true, minutes: 30 },
+    cooldownVisits: { running: false, ended: Date.now() },
+    passCap: { on: true, count: 1 },
+    passCapUses: { day: localDay(), count: 1 },
+    forcedWait: { on: true, start: 60 },
+    typedCommitment: { on: true },
+  };
+  for (const [destination, label] of [
+    [passVideo, 'Just this video'],
+    [passPost, 'Just this post'],
+  ]) {
+    const page = await openBlockPage(destination, hurdles);
+    assert.equal(page.continueButton.hidden, true);
+    assert.equal(page.offer.textContent, label);
+    assert.equal(page.offer.hidden, false);
+    assert.notEqual(page.offer.disabled, true);
+    assert.equal(page.form.hidden, true);
+    page.offer.events.click();
+    assert.equal(page.form.hidden, false);
+
+    const input = page.form.find((item) => item.tag === 'input');
+    const submit = () => page.form.events.submit({ preventDefault() {} });
+    input.value = '   short   ';
+    await submit();
+    assert.deepEqual(page.sent, []);
+    input.value = 'Need this for work';
+    await submit();
+    assert.deepEqual(page.sent, [
+      { type: 'open-page-pass', destination, reason: 'Need this for work' },
+    ]);
+    assert.equal(page.location.href, destination);
+    assert.deepEqual(page.writes, []);
+  }
+  for (const destination of [
+    'https://www.youtube.com/',
+    'https://www.reddit.com/r/test/',
+  ]) {
+    const page = await openBlockPage(destination);
+    assert.equal(page.offer, undefined);
+    assert.equal(page.form, undefined);
+  }
+});
+
+test('the block page has no pass offer while that site has it turned off', async () => {
+  const off = { ytPagePass: false };
+  const video = await openBlockPage(passVideo, off);
+  assert.equal(video.offer, undefined);
+  assert.equal(video.form, undefined);
+  assert.equal(video.continueButton.hidden, false);
+  const post = await openBlockPage(passPost, off);
+  assert.equal(post.offer.textContent, 'Just this post');
+  assert.equal(
+    (await openBlockPage(passPost, { redditPagePass: false })).offer,
+    undefined,
+  );
+});
+
+test('the page pass reason shows how many characters count so far', async () => {
+  const page = await openBlockPage(passVideo);
+  page.offer.events.click();
+  const input = page.form.find((item) => item.tag === 'input');
+  const counter = page.form.find((item) => item.id === 'page-pass-count');
+  assert.equal(counter.textContent, '0 of 10 characters');
+  for (const [typed, shown] of [
+    ['Need', '4 of 10 characters'],
+    ['   a     b   ', '3 of 10 characters'],
+    ['Need this!', '10 characters'],
+    ['Need this for work', '18 characters'],
+    ['', '0 of 10 characters'],
+  ]) {
+    input.value = typed;
+    input.events.input();
+    assert.equal(counter.textContent, shown);
+  }
+});
+
+test('the block page stays put when the worker refuses the pass', async () => {
+  const page = await openBlockPage(
+    passVideo,
+    {},
+    { ok: false, error: 'Refused.' },
+  );
+  page.offer.events.click();
+  page.form.find((item) => item.tag === 'input').value = 'Need this for work';
+  await page.form.events.submit({ preventDefault() {} });
+  assert.equal(page.location.href, 'blocked.html');
+  assert.ok(page.form.find((item) => item.textContent === 'Refused.'));
 });

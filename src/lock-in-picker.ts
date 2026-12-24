@@ -1,12 +1,14 @@
 import { minutesLabel } from './shared/timer-length';
 
 // Block page side of Lock-in session: bars to pick the visit's length, shown
-// above Continue. Starts on the shortest; returns it and reports each new pick.
+// above Continue. Starts on the last, the normal time per visit, so picking is
+// optional; returns it and reports each new pick.
 export function mountLockInPicker(
   continueButton: HTMLElement,
   choices: number[],
   onPick: (minutes: number) => void,
 ): number {
+  const normal = choices[choices.length - 1]!;
   const field = document.createElement('div');
   field.className = 'lock-in';
   const label = document.createElement('p');
@@ -23,7 +25,7 @@ export function mountLockInPicker(
     radio.type = 'radio';
     radio.name = 'visit-length';
     radio.setAttribute('aria-label', minutesLabel(minutes));
-    radio.checked = minutes === choices[0];
+    radio.checked = minutes === normal;
     radio.addEventListener('change', () => onPick(minutes));
     const bar = document.createElement('span');
     bar.className = 'bar';
@@ -32,5 +34,5 @@ export function mountLockInPicker(
   }
   field.append(label, bars);
   continueButton.before(field);
-  return choices[0]!;
+  return normal;
 }

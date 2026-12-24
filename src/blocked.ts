@@ -1,6 +1,12 @@
 import './styles.css';
 import { mountCommitmentGate } from './typed-commitment-gate';
 import { mountLockInPicker } from './lock-in-picker';
+import { mountPagePassOffer } from './page-pass-offer';
+import {
+  PAGE_PASS_ON_KEYS,
+  readPagePassOn,
+  singlePage,
+} from './shared/page-pass';
 import { LOCK_IN_KEY, lockInChoices, readLockIn } from './shared/lock-in';
 import {
   TIMER_MINUTES_KEY,
@@ -65,6 +71,19 @@ const blockedStatus = document.createElement('p');
 blockedStatus.setAttribute('role', 'status');
 continueButton?.after(blockedStatus);
 if (continueButton) mountCommitmentGate(continueButton);
+// One-page pass, unless it's turned off for this site. The worker checks the setting too.
+let passReason: HTMLInputElement | null = null;
+const page = singlePage(destination ?? undefined);
+if (destination && page) {
+  const onKey = PAGE_PASS_ON_KEYS[page.noun];
+  chrome.storage.local
+    .get(onKey)
+    .then((stored) => {
+      if (readPagePassOn(stored[onKey]))
+        passReason = mountPagePassOffer(blockedStatus, destination, page.noun);
+    })
+    .catch(console.error);
+}
 
 // Forced wait: Continue stays locked for a countdown that grows with each use
 // today. Locked until the setting loads, so a quick click can't skip it.
@@ -161,7 +180,13 @@ chrome.storage.local
     note.className = 'pass-note';
     note.textContent = `Your next pass opens at ${new Date(ends).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
     (continueButton ?? title)?.before(note);
-    setTimeout(() => location.reload(), ends - Date.now() + 500);
+    setTimeout(
+      () => {
+        // Don't wipe a one-page pass reason that's being typed.
+        if (!passReason?.value) location.reload();
+      },
+      ends - Date.now() + 500,
+    );
   })
   .catch(console.error);
 
