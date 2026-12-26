@@ -16,6 +16,7 @@ import { mountSettingsLock } from './settings-lock-setting';
 import { mountTypedCommitment } from './typed-commitment-setting';
 import { mountLockIn } from './lock-in-setting';
 import { mountCleanup } from './cleanup-setting';
+import { YT_TIMER_ONLY_WITH_AUDIO_KEY } from './shared/audio-timer';
 import { YOUTUBE_CLEANUP_KEYS } from './shared/youtube-cleanup';
 
 type Theme = 'light' | 'dark';
@@ -122,6 +123,7 @@ void mountCooldown();
 void mountSettingsLock();
 void mountTypedCommitment();
 void mountLockIn();
+void mountCleanup('.yt-timer', [YT_TIMER_ONLY_WITH_AUDIO_KEY]);
 void mountCleanup('.yt-cleanup', YOUTUBE_CLEANUP_KEYS);
 void mountCleanup('#instagram-settings', ['igHideReels']);
 mountSavedPill();

@@ -1,5 +1,8 @@
+import { setRevealed } from './reveal';
+
 // The cleanup switches in one site's advanced settings. Each switch names its
-// storage key in data-key and saves on click.
+// storage key in data-key and saves on click. A switch with aria-controls also
+// shows the settings under it while it is on.
 export async function mountCleanup(
   group: string,
   keys: readonly string[],
@@ -10,15 +13,21 @@ export async function mountCleanup(
   if (switches.length !== keys.length)
     throw new Error(`Switches are missing in ${group}.`);
 
+  const panelOf = (switchEl: HTMLButtonElement) =>
+    document.getElementById(switchEl.getAttribute('aria-controls') ?? '');
+
   for (const switchEl of switches)
     switchEl.addEventListener('click', async () => {
       const key = switchEl.dataset.key!;
       const on = switchEl.getAttribute('aria-checked') !== 'true';
+      const panel = panelOf(switchEl);
       switchEl.setAttribute('aria-checked', String(on));
+      if (panel) setRevealed(panel, on);
       try {
         await chrome.storage.local.set({ [key]: on });
       } catch (error) {
         switchEl.setAttribute('aria-checked', String(!on));
+        if (panel) setRevealed(panel, !on);
         console.error(error);
       }
     });
@@ -26,8 +35,11 @@ export async function mountCleanup(
   const render = (values: Record<string, unknown>) => {
     for (const switchEl of switches) {
       const key = switchEl.dataset.key!;
-      if (key in values)
-        switchEl.setAttribute('aria-checked', String(values[key] === true));
+      if (!(key in values)) continue;
+      const on = values[key] === true;
+      const panel = panelOf(switchEl);
+      switchEl.setAttribute('aria-checked', String(on));
+      if (panel) setRevealed(panel, on);
     }
   };
 

@@ -2,7 +2,7 @@ export interface SiteTimer {
   remainingMs: number;
   activeTabId: number | null;
   activeSince: number | null;
-  // A lock-in session: can't be cleared by hand until it runs out.
+  // A lock-in session: no other visit can replace it while time is left.
   locked?: true;
   // When the time was last granted or counting down (ms).
   usedAt?: number;

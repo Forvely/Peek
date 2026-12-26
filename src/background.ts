@@ -1,6 +1,7 @@
 import {
   BLACKLIST_KEY,
   getBlacklist,
+  blacklistedSite,
   getChannel,
   isBlacklisted,
   isWhitelisted,
@@ -32,6 +33,7 @@ import { today } from './shared/forced-wait';
 import { LOCK_IN_KEY, readLockIn } from './shared/lock-in';
 import {
   KEEP_TIMER_FOR_AUDIO_KEY,
+  YT_TIMER_ONLY_WITH_AUDIO_KEY,
   playsSound,
   readKeepTimerForAudio,
 } from './shared/audio-timer';
@@ -55,6 +57,7 @@ import type { PagePasses } from './shared/page-pass';
 let timer: SiteTimer | null = null;
 let schedule = readSchedule(undefined);
 let keepTimerForAudio = false;
+let ytTimerOnlyWithAudio = false;
 let timerResetHours = 0;
 let work: Promise<unknown> = Promise.resolve();
 
@@ -68,6 +71,7 @@ function loadBlacklist(): Promise<void> {
       SUBREDDITS_KEY,
       SCHEDULE_KEY,
       KEEP_TIMER_FOR_AUDIO_KEY,
+      YT_TIMER_ONLY_WITH_AUDIO_KEY,
       TIMER_RESET_KEY,
     ])
     .then((values) => {
@@ -80,6 +84,7 @@ function loadBlacklist(): Promise<void> {
       keepTimerForAudio = readKeepTimerForAudio(
         values[KEEP_TIMER_FOR_AUDIO_KEY],
       );
+      ytTimerOnlyWithAudio = values[YT_TIMER_ONLY_WITH_AUDIO_KEY] === true;
       timerResetHours = readTimerResetHours(values[TIMER_RESET_KEY]);
     })
     .catch((error: unknown) => {
@@ -350,8 +355,16 @@ async function reconcile() {
           isBlacklisted(tab.url),
       )
     : undefined;
+  // With the YouTube setting on, looking at a silent YouTube tab uses no time.
+  const paused =
+    ytTimerOnlyWithAudio &&
+    candidate !== undefined &&
+    blacklistedSite(candidate.url) === 'youtube.com' &&
+    !playsSound(candidate);
   let active =
-    candidate && (await needsTimer(candidate)) ? candidate : undefined;
+    candidate && !paused && (await needsTimer(candidate))
+      ? candidate
+      : undefined;
   // With the audio setting on, a blocked tab playing sound keeps the timer
   // going while you look at something else.
   if (!active && keepTimerForAudio)
@@ -446,6 +459,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
       !changes[SUBREDDITS_KEY] &&
       !changes[SCHEDULE_KEY] &&
       !changes[KEEP_TIMER_FOR_AUDIO_KEY] &&
+      !changes[YT_TIMER_ONLY_WITH_AUDIO_KEY] &&
       !changes[TIMER_RESET_KEY])
   )
     return;
@@ -555,13 +569,17 @@ chrome.runtime.onMessage.addListener(
     };
     void enqueue(async () => {
       await loadBlacklist();
-      // A lock-in session can't be cleared or swapped for a shorter one.
+      if (request.type !== 'get-site-timer') await reconcile();
+      // A lock-in session can be cleared, but not swapped for another visit.
       if (
-        request.type !== 'get-site-timer' &&
-        (await reconcile()).locked &&
+        request.type === 'start-site-timer' &&
+        timer!.locked &&
         timer!.remainingMs > 0
       )
-        return { ok: false, error: 'Locked in until this visit runs out.' };
+        return {
+          ok: false,
+          error: 'Locked in until this visit runs out or is cleared.',
+        };
       if (request.type === 'start-site-timer') {
         if (
           !fromBlockPage(sender) ||
@@ -633,7 +651,6 @@ chrome.runtime.onMessage.addListener(
         running:
           state.activeTabId !== null && sender.tab?.id === state.activeTabId,
         blocked: await needsTimer(sender.tab),
-        locked: state.locked === true && state.remainingMs > 0,
       };
     }).then(sendResponse, () =>
       sendResponse({ ok: false, error: 'Could not update the site timer.' }),

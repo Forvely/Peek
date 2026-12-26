@@ -13,7 +13,7 @@ Goal: Peek is for people who want a **hard lock**. When these were brainstormed,
 ## Hard lock options
 
 - [ ] **Strict mode** — no Continue button at all; the site stays blocked until the timer or schedule ends (or until tomorrow).
-- [x] **Lock-in session** — pick a length up front (2 h, until tomorrow morning, …). Once started it can't be shortened or cancelled. (Built with lengths of 1 to 30 minutes.)
+- [x] **Lock-in session** — pick a length up front (2 h, until tomorrow morning, …). Once started it can't be shortened or cancelled. (Built with lengths of 1 to 30 minutes; Clear timer can still end it.)
 - [ ] **Scheduled unlock only** — sites can be reached only in allowed windows; outside them, no way in.
 - [x] **Locked settings during a lock** — the options page is read-only while a lock is active, so blocks can't be removed or timers lengthened.
 

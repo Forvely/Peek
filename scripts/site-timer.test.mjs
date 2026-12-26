@@ -415,6 +415,49 @@ test('a blocked tab playing sound keeps the timer going only when the setting is
   }
 });
 
+test('with the YouTube setting on, a YouTube tab uses time only while it plays sound', async () => {
+  for (const [on, url, silentMs] of [
+    [false, 'https://www.youtube.com/watch?v=test', 290000],
+    [true, 'https://www.youtube.com/watch?v=test', 300000],
+    // Other blocked sites count down as usual.
+    [true, 'https://www.reddit.com/', 290000],
+  ]) {
+    const app = await harness({ local: { ytTimerOnlyWithAudio: on } });
+    await app.start();
+    app.state.tabs[0].url = url;
+    await app.poll();
+    app.state.now += 10000;
+    const silent = await app.poll();
+    assert.equal(silent.remainingMs, silentMs);
+    assert.equal(silent.running, silentMs === 290000);
+    // Playing runs the timer in every case.
+    app.state.tabs[0].audible = true;
+    assert.equal((await app.poll()).running, true);
+    app.state.now += 10000;
+    assert.equal((await app.poll()).remainingMs, silentMs - 10000);
+  }
+});
+
+test('changing the YouTube timer setting applies without a restart', async () => {
+  const app = await harness();
+  await app.start();
+  app.state.tabs[0].url = 'https://www.youtube.com/watch?v=test';
+  assert.equal((await app.poll()).running, true);
+  await app.chrome.storage.local.set({ ytTimerOnlyWithAudio: true });
+  app.chrome.storage.onChanged.fire(
+    { ytTimerOnlyWithAudio: { newValue: true } },
+    'local',
+  );
+  assert.equal((await app.poll()).running, false);
+  // With no visit time left, a silent YouTube tab is still blocked.
+  await app.message({ type: 'reset-site-timer' });
+  app.state.tabs = [
+    { id: 1, windowId: 1, active: true, url: 'https://www.youtube.com/' },
+  ];
+  await app.poll();
+  assert.match(app.state.tabs[0].url, /blocked\.html/);
+});
+
 test('expiry closes and saves every blocked tab and another Continue starts a fresh allowance', async () => {
   const app = await harness();
   await app.start(2000);
@@ -1134,7 +1177,7 @@ test("the worker refuses Continue on any site once today's passes are used", asy
   assert.match(refused.error, /No passes left today/);
 });
 
-test('a lock-in session cannot be cleared or replaced until it runs out', async () => {
+test('a lock-in session can be cleared but not replaced until it runs out', async () => {
   const { lockInChoices, readLockIn } = lockIn;
   assert.deepEqual(readLockIn(undefined), { on: false, lengths: [1, 2, 5] });
   assert.deepEqual(
@@ -1155,17 +1198,23 @@ test('a lock-in session cannot be cleared or replaced until it runs out', async 
 
   const app = await harness({ local: { lockIn: { on: true, lengths: [1] } } });
   assert.equal((await app.start(60000)).ok, true);
-  assert.equal((await app.poll()).locked, true);
   assert.equal(app.state.local.siteTimer.locked, true); // survives a browser restart
-  const cleared = await app.message({ type: 'reset-site-timer' });
-  assert.equal(cleared.ok, false);
-  assert.match(cleared.error, /Locked in/);
   assert.equal((await app.start(1000)).ok, false); // no swapping for a shorter one
   app.state.tabs[0].url = 'https://youtube.com/';
   await app.poll();
   app.state.now += 60000;
-  assert.equal((await app.poll()).locked, false);
-  assert.equal((await app.message({ type: 'reset-site-timer' })).ok, true);
+  assert.equal((await app.poll()).remainingMs, 0);
+
+  // Clear timer ends it early, and the next visit can start.
+  const early = await harness({
+    local: { lockIn: { on: true, lengths: [1] } },
+  });
+  await early.start(60000);
+  const cleared = await early.message({ type: 'reset-site-timer' });
+  assert.equal(cleared.ok, true);
+  assert.equal(cleared.remainingMs, 0);
+  assert.equal(early.state.local.siteTimer.locked, undefined);
+  assert.equal((await early.start(30000)).remainingMs, 30000);
 });
 
 test('settings lock applies while a visit runs, or always', async () => {
@@ -1294,6 +1343,83 @@ test('Reels pages go to the Instagram home page only while the switch is on', as
   }
   for (const path of ['/', '/p/DejT62APa5A/', '/reelsfan/', '/direct/inbox/'])
     assert.equal(await visit(true, path), null, path);
+});
+
+test('the filtered home feed marks only cards from allowed channels', async () => {
+  const { code } = await transformWithOxc(
+    await source('src/youtube-cleanup.ts'),
+    'youtube-cleanup.ts',
+  );
+  // A card has channel links, or only a video link that needs a lookup.
+  const card = (channelLinks, videoLink = '/watch?v=unused') => {
+    const link = (href) => ({ getAttribute: () => href });
+    return {
+      allowed: null,
+      querySelectorAll: () => channelLinks.map(link),
+      querySelector: () => link(videoLink),
+      toggleAttribute(_name, on) {
+        this.allowed = on;
+      },
+    };
+  };
+  const run = async (channels) => {
+    const cards = {
+      allowed: card(['/@Allowed.One']),
+      other: card(['/@other']),
+      similar: card(['/@allowed.one2']),
+      encoded: card(['/@%C3%A9milie']),
+      lookedUp: card([], '/watch?v=good1234567&pp=x'),
+      lookedUpOther: card([], '/watch?v=bad12345678'),
+      failed: card([], '/watch?v=gone1234567'),
+      short: card([], '/shorts/good1234567'),
+    };
+    const lookups = [];
+    vm.runInNewContext(code, {
+      document: {
+        createElement: () => ({}),
+        documentElement: {
+          append() {},
+          toggleAttribute() {},
+          matches: () => true,
+        },
+        querySelectorAll: () => Object.values(cards),
+        addEventListener() {},
+      },
+      location: { pathname: '/' },
+      MutationObserver: class {
+        observe() {}
+        disconnect() {}
+      },
+      URL,
+      fetch: async (url) => {
+        lookups.push(url);
+        if (url.includes('gone')) return { ok: false };
+        const name = url.includes('good') ? 'Allowed.One' : 'other';
+        return {
+          ok: true,
+          json: async () => ({
+            author_url: `https://www.youtube.com/@${name}`,
+          }),
+        };
+      },
+      chrome: {
+        storage: {
+          local: { get: async () => ({ channels }) },
+          onChanged: event(),
+        },
+      },
+      console,
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const shown = Object.keys(cards).filter((name) => cards[name].allowed);
+    return { shown, lookups: lookups.length };
+  };
+  assert.deepEqual(
+    await run([{ handle: 'allowed.one' }, { handle: 'émilie' }]),
+    { shown: ['allowed', 'encoded', 'lookedUp'], lookups: 3 },
+  );
+  // With no allowed channels nothing shows, and nothing needs looking up.
+  assert.deepEqual(await run([]), { shown: [], lookups: 0 });
 });
 
 test('a page pass matches single videos and posts only', async () => {

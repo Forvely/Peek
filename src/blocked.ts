@@ -191,13 +191,10 @@ chrome.storage.local
   .catch(console.error);
 
 let timerMinutes = readTimerMinutes(undefined);
-let lockedIn = false;
 const timerNote = document.querySelector('#timer-note');
 const showTimerMinutes = () => {
   if (timerNote)
-    timerNote.textContent = lockedIn
-      ? `Continue gives you ${minutesLabel(timerMinutes)}, and you can't end the visit early. They only count down while a blocked site is the tab in front of you.`
-      : `Continue gives you ${minutesLabel(timerMinutes)}. They only count down while a blocked site is the tab in front of you.`;
+    timerNote.textContent = `Continue gives you ${minutesLabel(timerMinutes)}. They only count down while a blocked site is the tab in front of you.`;
 };
 // Continue waits for this, so a quick click can't skip the lock-in pick.
 const timerReady = chrome.storage.local
@@ -206,7 +203,6 @@ const timerReady = chrome.storage.local
     timerMinutes = readTimerMinutes(stored[TIMER_MINUTES_KEY]);
     const lockIn = readLockIn(stored[LOCK_IN_KEY]);
     if (lockIn.on && continueButton) {
-      lockedIn = true;
       timerMinutes = mountLockInPicker(
         continueButton,
         lockInChoices(lockIn, timerMinutes),

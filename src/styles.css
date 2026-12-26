@@ -986,6 +986,7 @@ button.saved-info {
 }
 /* The site's own switches, under its allow list. */
 .switch-row.page-pass,
+.yt-timer,
 .yt-cleanup {
   margin-top: 24px;
 }
@@ -998,6 +999,15 @@ button.saved-info {
 }
 .switch-row + .switch-row {
   margin-top: 6px;
+}
+.method-config + .switch-row {
+  margin-top: 18px;
+}
+.method-config[hidden] + .switch-row {
+  margin-top: 6px;
+}
+.yt-cleanup .method-config .hint {
+  margin-bottom: 0;
 }
 .switch-label {
   margin: 0 0 2px;

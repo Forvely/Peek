@@ -12,6 +12,8 @@ At zero, the blocked tabs are closed and saved as a group that the popup's **Sav
 
 Under the blocked websites card's **Advanced settings**, **Keep the timer going while a blocked tab plays audio** (off by default, stored as `keepTimerForAudio`) lets a blocked tab that is playing sound keep the timer running after you switch to another tab or app. Muted tabs don't count. An alarm wakes the worker when the time runs out, since a background tab doesn't poll the timer.
 
+In the **YouTube** dropdown there, **Timer stops when video is paused** (off by default, stored as `ytTimerOnlyWithAudio`) makes YouTube use time only while its tab plays sound. Browsing YouTube without a video playing, and muted videos, use no time. Other blocked sites count down as usual.
+
 Under the timer card's **Advanced settings**, **Clear unused time** (never by default, stored as `timerResetHours`) ends a visit once its leftover time has gone unused for 1 to 24 hours, including time with the browser closed. This also ends a lock-in session. There you can also limit blocking to certain days and hours. Outside them every site opens as usual and no time is used. **Remind me to drink water and go to bed** (on by default, 23:00 to 05:00, stored as `lateNight`) makes the block page lead with a reminder to drink some water and go to bed during those hours.
 
 The background worker saves remaining time in `chrome.storage.local`; `chrome.storage.session` tracks the active tab across worker restarts. Refreshing a page keeps the time left, and time with the browser closed is not charged. No absolute deadline is stored.
@@ -26,7 +28,7 @@ Extra hurdles, set on the options page. All are off by default and they stack.
 | Typed commitment | You type a set sentence, or a reason of your own, before Continue unlocks                   |
 | Daily pass cap   | 1 to 10 visits a day, shared by all blocked sites                                           |
 | Cooldown         | After a visit ends, no new visit for 5 to 480 minutes                                       |
-| Lock-in session  | You pick the visit's length, and it can't be cleared or replaced                            |
+| Lock-in session  | You pick the visit's length, and only **Clear timer** ends it early                         |
 | Locked settings  | The options page is locked while a visit has time left, or always, with a wait to unlock it |
 
 The background worker enforces the pass cap, cooldown and lock-in. Forced wait and typed commitment are enforced by the block page. None of them stop you from disabling the extension in `chrome://extensions`.
@@ -64,6 +66,8 @@ Subreddits are matched from the URL alone. Channels are matched by looking up a 
 ## Hiding parts of YouTube
 
 Under the allowed channels, **Hide on YouTube** has three switches, all off by default: **Hide Shorts**, **Hide home feed** and **Hide video sidebar**. They work like the Unhook extension: a content script injects one stylesheet at page start whose rules apply only while a matching attribute is on `<html>`, and it sets those attributes from storage, so a switch takes effect in open YouTube tabs without a reload. With Shorts hidden, `/shorts/` links are sent to the normal player. The background worker registers the script only while youtube.com is blocked, the same rule as the switches. They are stored under `ytHideShorts`, `ytHideHomeFeed` and `ytHideSidebar`.
+
+While **Hide home feed** is on, **Show allowed channels** appears under it (off by default, stored as `ytHomeAllowedChannels`). It brings the feed back with only videos from the allowed channels. It filters what YouTube recommends, so it can't add videos YouTube didn't put in the feed, and it stops loading after 200 checked cards. A card is matched by its `/@handle` link, or through the oEmbed lookup when it has none. Opening the home page still needs a visit while YouTube is blocked.
 
 ## Blocking Instagram Reels
 

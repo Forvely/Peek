@@ -1,5 +1,6 @@
 // Lock-in session: on the block page you pick how long the visit lasts, and
-// once it starts the timer can't be cleared early. Set on the options page.
+// once it starts it can't be swapped for another visit. Clear timer still ends
+// it. Set on the options page.
 export const LOCK_IN_KEY = 'lockIn';
 
 export interface LockIn {
